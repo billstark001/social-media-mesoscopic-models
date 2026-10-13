@@ -39,14 +39,14 @@ random stream rather than resume it.
 
 All masses use a per-agent normalization. The six nested layers are:
 
-| request value | retained coordinates beyond `rho,E` | ambiguity removed from the preceding layer |
-|---|---|---|
-| `naive` / `rho_edge` | none; `C,S_zeta` are reconstructed workspaces, not transported state | none |
-| `base` / `l0` | transported powered score mass `S_zeta`, with candidate mass `C` reconstructed after transport | none |
-| `wedge` / `l1` | candidate-weighted centre-opinion wedge `W` | first-score/motif allocation |
-| `histogram` / `l2` | agent histogram `H_i(k,d,c)` | discordant-followee/concordant-feed eligibility coupling |
-| `candidate` / `l3` | score/availability measure `Xi_ij(a,s)` | candidate availability--score coupling |
-| `topology` / `l4` | component-size marks and bridge-edge mass | coarse fast absorbing-network class |
+| request value        | retained coordinates beyond `rho,E`                                                            | ambiguity removed from the preceding layer               |
+| -------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `naive` / `rho_edge` | none; `C,S_zeta` are reconstructed workspaces, not transported state                           | none                                                     |
+| `base` / `l0`        | transported powered score mass `S_zeta`, with candidate mass `C` reconstructed after transport | none                                                     |
+| `wedge` / `l1`       | candidate-weighted centre-opinion wedge `W`                                                    | first-score/motif allocation                             |
+| `histogram` / `l2`   | agent histogram `H_i(k,d,c)`                                                                   | discordant-followee/concordant-feed eligibility coupling |
+| `candidate` / `l3`   | score/availability measure `Xi_ij(a,s)`                                                        | candidate availability--score coupling                   |
+| `topology` / `l4`    | component-size marks and bridge-edge mass                                                      | coarse fast absorbing-network class                      |
 
 This is an information-sufficiency ladder, not a claim that the final layer is
 an exact lumping of the microscopic Markov chain. Each retained coordinate is
@@ -98,6 +98,44 @@ and `1/population`
 for the standard uniform-bin finite-population protocol. The paper protocol
 uses `major_cluster_mass=0.02`; older `0.002` artifacts belong to a legacy
 classifier protocol and are not silently reinterpreted.
+
+## Extended-HK experiment integration
+
+This repository owns the public mesoscopic Go solvers and the
+`smp_meso_bindings` request/launcher package. The theory experiments use the
+`measure` update through `bin/smp-kinetic`; their Go adapters link the public
+`kinetic` and `protocol` packages directly.
+
+[extended-hk-model](https://github.com/billstark001/extended-hk-model) owns the
+paper's parameter designs, generation orchestration, fitting, analysis and
+figures. Its complementary runtime is
+[social-media-models](https://github.com/billstark001/social-media-models).
+Keep all three checkouts separate. Neither runtime needs to import the model
+experiment repository or the paper checkout to build.
+
+For sibling checkouts, run from `extended-hk-model`:
+
+```sh
+python -m pip install -e . -e ../social-media-models -e ../social-media-mesoscopic-models
+```
+
+Use the command-build instructions below for the executables. Configure
+`EHK_MICRO_SOURCE_DIR`, `EHK_MESO_SOURCE_DIR` and `EHK_KINETIC_BINARY` in the model
+repository's ignored `.env`; `SMP_BINARY_PATH` and `SMP_PROBE_BINARY` select the
+microscopic command products. The model's experiment build commands create
+Go module replacements and binaries in its ignored `outputs/` tree, linking
+the actual runtime sources without copying solvers. The model uses one shared
+experiment adapter for validation, conditional ensembles and matched population
+studies. Its active `python -m experiments.paper_theory run` command builds
+verified executables and runs the main/main_smoke plan; `resume` restores the
+original bound executables. Study orchestration remains in the model repository;
+this runtime remains independent.
+
+See the model's [complete installation and output/data-link guide](https://github.com/billstark001/extended-hk-model/blob/main/docs/runtime-dependencies.md)
+and [paper-code migration guide](https://github.com/billstark001/extended-hk-model/blob/main/experiments/paper_theory/MIGRATION.md).
+Large raw datasets remain external and generated products remain ignored. CAS
+2026 is a literature citation in the theory workflow, not an input dataset or
+a required replay of the conference simulation.
 
 ## Build
 
@@ -296,12 +334,12 @@ standalone, supported runtime. It uses the same `naive`/`base` layer names and
 aliases as `smp-lifted`; a separate `evolution` selects `deterministic` or
 `stochastic`. There are no numbered experiment-route names in the API.
 
-| layer | evolution | structural score | state advancement |
-|---|---|---|---|
-| `naive` | `deterministic` | reconstructed from `rho,E` | continuous-mass plug-in mean |
-| `base` | `deterministic` | transported and candidate-rescaled | continuous-mass plug-in mean |
-| `naive` | `stochastic` | reconstructed from `rho,E` | original unsplit lifted step |
-| `base` | `stochastic` | transported and candidate-rescaled | original unsplit lifted step |
+| layer   | evolution       | structural score                   | state advancement            |
+| ------- | --------------- | ---------------------------------- | ---------------------------- |
+| `naive` | `deterministic` | reconstructed from `rho,E`         | continuous-mass plug-in mean |
+| `base`  | `deterministic` | transported and candidate-rescaled | continuous-mass plug-in mean |
+| `naive` | `stochastic`    | reconstructed from `rho,E`         | original unsplit lifted step |
+| `base`  | `stochastic`    | transported and candidate-rescaled | original unsplit lifted step |
 
 This runner supports HK and Deffuant, all three lifted recommenders and both
 normal quadrature rules. It uses the zero closure profile and the unsplit law.
