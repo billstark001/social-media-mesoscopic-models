@@ -89,3 +89,45 @@ func TestPathwayAccumulatesOnlineWithoutRetainingTrajectory(t *testing.T) {
 			len(plan.polarization), len(plan.homophily), outcome.Time)
 	}
 }
+
+func TestPathwayEndpointComplementChoice(t *testing.T) {
+	include, exclude := true, false
+	for _, state := range []struct {
+		name           string
+		started        bool
+		integral, p, h float64
+	}{
+		{"empty", false, 0, 0, 0},
+		{"single_point", true, 0, 0.2, 0.5},
+		{"rollback_consensus", true, -0.25, 0, 1},
+		{"unbounded_polarization", true, 0.6, 1.2, 1},
+	} {
+		for _, choice := range []struct {
+			name  string
+			value *bool
+		}{
+			{"default", nil}, {"included", &include}, {"excluded", &exclude},
+		} {
+			t.Run(state.name+"/"+choice.name, func(t *testing.T) {
+				plan := &Plan{
+					config:         Config{Pathway: true, EndpointComplement: choice.value},
+					pathwayStarted: state.started, pathwayValue: state.integral,
+					pathwayPreviousP: state.p, pathwayPreviousH: state.h,
+				}
+				want := state.integral
+				if state.started && (choice.value == nil || *choice.value) {
+					want += (1 - state.p) * state.h
+				}
+				for repeat := 0; repeat < 2; repeat++ {
+					outcome := plan.Outcome()
+					if !outcome.HasPathway || math.Abs(outcome.Pathway-want) > 1e-15 {
+						t.Fatalf("got %.17g, want %.17g", outcome.Pathway, want)
+					}
+				}
+				if plan.pathwayValue != state.integral {
+					t.Fatal("Outcome modified the accumulated integral")
+				}
+			})
+		}
+	}
+}

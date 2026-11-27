@@ -83,6 +83,7 @@ func statisticsPlan(request RunRequest, grid *gridGeometry) *statistics.Plan {
 		Homophily: observables.Homophily, HomophilyRaw: observables.HomophilyRaw,
 		NodeEnergy: observables.NodeEnergy, EdgeEnergy: observables.EdgeEnergy,
 		Pathway:                   observables.Pathway,
+		EndpointComplement:        observables.EndpointComplement,
 		PolarizationFirstPassage:  observables.PolarizationFirstPassage,
 		HomophilyFirstPassage:     observables.HomophilyFirstPassage,
 		PolarizationThreshold:     observables.PolarizationThreshold,

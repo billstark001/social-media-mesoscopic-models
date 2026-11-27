@@ -90,6 +90,58 @@ func TestPathwayIsIndependentOfSeriesRecordEvery(t *testing.T) {
 	}
 }
 
+func TestPathwayEndpointComplementRequest(t *testing.T) {
+	include, exclude := true, false
+	var completed, bare float64
+	for _, choice := range []struct {
+		name  string
+		value *bool
+	}{
+		{"default", nil}, {"included", &include}, {"excluded", &exclude},
+	} {
+		request := testRequest("hk", "measure", "random")
+		request.RecordEvery = 1
+		request.Observables.EndpointComplement = choice.value
+		data, err := json.Marshal(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		decoded, err := DecodeRequest(data)
+		if err != nil {
+			t.Fatalf("%s: %v", choice.name, err)
+		}
+		if (decoded.Observables.EndpointComplement == nil) != (choice.value == nil) ||
+			(choice.value != nil && *decoded.Observables.EndpointComplement != *choice.value) {
+			t.Fatalf("%s: endpoint choice changed during decoding", choice.name)
+		}
+		result, err := Run(decoded)
+		if err != nil || result.Summary.Pathway == nil {
+			t.Fatalf("%s: missing pathway: %v", choice.name, err)
+		}
+		value := *result.Summary.Pathway
+		if choice.value == nil {
+			completed = value
+		} else if *choice.value && value != completed {
+			t.Fatalf("explicit inclusion %.17g differs from default %.17g", value, completed)
+		} else if !*choice.value {
+			bare = value
+			p, _, err := result.Series.Polarization.DecodeFloat64()
+			if err != nil {
+				t.Fatal(err)
+			}
+			h, _, err := result.Series.Homophily.DecodeFloat64()
+			if err != nil {
+				t.Fatal(err)
+			}
+			last := len(p) - 1
+			want := (1 - p[last]) * h[last]
+			if math.Abs((completed-bare)-want) > 1e-14 {
+				t.Fatalf("endpoint difference %.17g, want %.17g", completed-bare, want)
+			}
+		}
+	}
+}
+
 func TestNoObservableProducesNoSeriesPayload(t *testing.T) {
 	request := testRequest("hk", "measure", "random")
 	request.Observables = ObservablesConfig{
@@ -442,5 +494,19 @@ func TestStrictDecoderRejectsMissingAndUnknownFields(t *testing.T) {
 	unknown, _ := json.Marshal(object)
 	if _, err := DecodeRequest(unknown); err == nil {
 		t.Fatal("unknown field was accepted")
+	}
+}
+
+func TestStrictDecoderRejectsNonBooleanEndpointChoice(t *testing.T) {
+	data, _ := json.Marshal(testRequest("hk", "measure", "random"))
+	var object map[string]any
+	_ = json.Unmarshal(data, &object)
+	observables := object["observables"].(map[string]any)
+	for _, value := range []any{nil, "false", 0} {
+		observables["endpoint_complement"] = value
+		invalid, _ := json.Marshal(object)
+		if _, err := DecodeRequest(invalid); err == nil {
+			t.Fatalf("non-boolean endpoint choice %#v was accepted", value)
+		}
 	}
 }

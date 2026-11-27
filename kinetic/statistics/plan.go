@@ -12,6 +12,7 @@ type Config struct {
 	NodeEnergy                bool
 	EdgeEnergy                bool
 	Pathway                   bool
+	EndpointComplement        *bool
 	PolarizationFirstPassage  bool
 	HomophilyFirstPassage     bool
 	PolarizationThreshold     float64
@@ -122,7 +123,8 @@ func (plan *Plan) prepareDistances() {
 
 // ObservePathway accumulates the trapezoidal line integral H dP at every
 // solver step without retaining the polarization or homophily trajectory.
-// The completion term is added only when Outcome is requested.
+// The completion term is added only when Outcome is requested, unless
+// EndpointComplement is explicitly false. An omitted choice includes it.
 func (plan *Plan) ObservePathway(rho, edge []float64) {
 	if !plan.config.Pathway {
 		return
@@ -199,8 +201,10 @@ func (plan *Plan) Outcome() Outcome {
 	if plan.config.Pathway {
 		result.HasPathway = true
 		if plan.pathwayStarted {
-			result.Pathway = plan.pathwayValue +
-				(1-plan.pathwayPreviousP)*plan.pathwayPreviousH
+			result.Pathway = plan.pathwayValue
+			if plan.config.EndpointComplement == nil || *plan.config.EndpointComplement {
+				result.Pathway += (1 - plan.pathwayPreviousP) * plan.pathwayPreviousH
+			}
 		}
 	}
 	if plan.config.PolarizationFirstPassage {
@@ -338,8 +342,6 @@ func (plan *Plan) calculatePolarization(rho []float64) float64 {
 }
 
 func (plan *Plan) calculateSubjective(edge []float64) float64 {
-	// distanceMass normalizes its input, so dividing every edge coordinate by
-	// the common degree first only allocated and copied an unnecessary B^2 slice.
 	mass := plan.distanceMass(edge)
 	effectiveSamples := max(plan.config.Population*plan.config.OutDegree, 1)
 	density := mixturePDF(plan.distanceAxis, plan.distances, mass,

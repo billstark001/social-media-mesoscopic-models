@@ -49,6 +49,7 @@ type ObservablesConfig struct {
 	NodeEnergy                bool    `json:"node_energy"`
 	EdgeEnergy                bool    `json:"edge_energy"`
 	Pathway                   bool    `json:"pathway"`
+	EndpointComplement        *bool   `json:"endpoint_complement,omitempty"`
 	PolarizationFirstPassage  bool    `json:"polarization_first_passage"`
 	HomophilyFirstPassage     bool    `json:"homophily_first_passage"`
 	PolarizationThreshold     float64 `json:"polarization_threshold"`
@@ -87,9 +88,10 @@ type SnapshotsConfig struct {
 	FinalEdgePotential bool                  `json:"final_edge_potential"`
 }
 
-// RunRequest is fully explicit: the strict decoder requires every field even
+// RunRequest is explicit: the strict decoder requires the existing fields even
 // when an observable is disabled or the uniform initial law ignores its
-// encoded probability payload.
+// encoded probability payload. EndpointComplement is optional for existing
+// requests and defaults to including the terminal term.
 type RunRequest struct {
 	RequestID           string            `json:"request_id"`
 	Population          int               `json:"population"`
@@ -172,6 +174,13 @@ func DecodeRequest(data []byte) (RunRequest, error) {
 			cursor, ok = object[key]
 			if !ok {
 				return RunRequest{}, fmt.Errorf("missing required field %s", strings.Join(path, "."))
+			}
+		}
+	}
+	if observables, ok := root["observables"].(map[string]any); ok {
+		if value, supplied := observables["endpoint_complement"]; supplied {
+			if _, ok := value.(bool); !ok {
+				return RunRequest{}, errors.New("observables.endpoint_complement must be boolean")
 			}
 		}
 	}
