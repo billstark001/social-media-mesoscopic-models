@@ -104,6 +104,8 @@ type MovingConfig struct {
 }
 
 type RunRequest struct {
+	MaxRequestWorkingSetBytes numerics.WorkingSetBudget `json:"max_request_working_set_bytes,omitempty"`
+
 	Moving              *MovingConfig     `json:"moving,omitempty"`
 	RequestID           string            `json:"request_id"`
 	Population          int               `json:"population"`
@@ -219,6 +221,9 @@ func oneOf(value string, choices ...string) bool {
 }
 
 func (request RunRequest) Validate() error {
+	if err := request.MaxRequestWorkingSetBytes.Validate(); err != nil {
+		return err
+	}
 	if strings.TrimSpace(request.RequestID) == "" {
 		return errors.New("request_id must not be empty")
 	}
@@ -450,7 +455,7 @@ func (request RunRequest) validateWorkingSet(snapshotCount int) error {
 	if err != nil {
 		return err
 	}
-	return numerics.CheckFloat64Budget("kinetic request", total)
+	return request.MaxRequestWorkingSetBytes.CheckFloat64Budget("kinetic request", total)
 }
 
 func (request RunRequest) snapshotSteps() ([]int, error) {

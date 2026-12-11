@@ -48,6 +48,10 @@ def make_transfer_request(
         "initial",
     )
     result = copy.deepcopy({name: lifted_request[name] for name in names})
+    if "max_request_working_set_bytes" in lifted_request:
+        result["max_request_working_set_bytes"] = copy.deepcopy(
+            lifted_request["max_request_working_set_bytes"]
+        )
     result["resolution"] = {
         name: lifted_request["resolution"][name]
         for name in (

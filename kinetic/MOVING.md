@@ -84,7 +84,8 @@ mass cutoff, apply also to over-capacity initial compression, and have distinct
 scientific identities. They are research controls; no version name certifies
 long-time or grid convergence. Representation names are exact and case-sensitive.
 The source rule's additional per-worker and initial-compression workspace is
-included in the existing 512 MiB public guard.
+included in the public request working-set guard (512 MiB by default;
+`max_request_working_set_bytes` may raise or lower the per-request byte limit).
 
 The linear endpoint control assigns packets using the computed half-open
 physical cell faces, correcting quotient rounding when necessary. This avoids
@@ -180,5 +181,9 @@ convergence are separate scientific experiments.
 
 Moving working-set validation counts native and projected histories, sampled
 ledgers, raw packet compression, and over-capacity initial rectangular transport.
-The existing 512 MiB public request budget remains in force; a conservative
+The public request budget defaults to 512 MiB and can be configured with the
+top-level positive integer `max_request_working_set_bytes` (bytes). The same
+request limit applies to native atomic initialization, full moving workspace,
+snapshots and inspection/trace workspace; no process-wide setting is changed.
+A conservative
 worst-case packet estimate can reject large HK B/Q configurations before running.

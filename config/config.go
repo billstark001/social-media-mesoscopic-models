@@ -115,8 +115,11 @@ type AmbiguityConfig struct {
 }
 
 // RunRequest is deliberately explicit. The JSON decoder checks that every
-// scalar field is present, including fields whose valid value may be zero.
+// model scalar field is present, including fields whose valid value may be
+// zero. The per-request working-set budget is optional and defaults to 512 MiB.
 type RunRequest struct {
+	MaxRequestWorkingSetBytes numerics.WorkingSetBudget `json:"max_request_working_set_bytes,omitempty"`
+
 	RequestID                  string            `json:"request_id"`
 	Layer                      string            `json:"layer"`
 	Population                 int               `json:"population"`
@@ -214,6 +217,9 @@ func radius(name string, value float64) error {
 }
 
 func (r RunRequest) Validate() error {
+	if err := r.MaxRequestWorkingSetBytes.Validate(); err != nil {
+		return err
+	}
 	if strings.TrimSpace(r.RequestID) == "" {
 		return errors.New("request_id must not be empty")
 	}
@@ -448,5 +454,5 @@ func (r RunRequest) validateWorkingSet(layer Layer) error {
 	if err != nil {
 		return err
 	}
-	return numerics.CheckFloat64Budget("lifted request", total)
+	return r.MaxRequestWorkingSetBytes.CheckFloat64Budget("lifted request", total)
 }

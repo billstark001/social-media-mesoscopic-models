@@ -117,7 +117,15 @@ The `openblas` and `accelerate` tags are mutually exclusive. They select native 
 
 ## Resource limits
 
-All solvers validate dimension products before allocating and reject requests whose conservatively estimated concurrent working set exceeds 512 MiB. Each `base64+zlib+f64le` field is likewise limited to 512 MiB after decompression, and its decoded byte count must exactly match its declared shape. These are recoverable request errors in JSONL batch mode rather than allocation panics or process-wide failures.
+All solvers validate dimension products before allocating and reject requests whose conservatively estimated concurrent working set exceeds the request's byte budget. The default remains **512 MiB (536870912 bytes)**. An optional top-level `max_request_working_set_bytes` integer raises or lowers that limit for one kinetic, lifted, or transfer request:
+
+```python
+request["max_request_working_set_bytes"] = 1073741824  # 1 GiB, in bytes
+```
+
+The field works in existing `run` inline/standard-input/`@file` requests, JSONL `batch` requests, and all Python request-mapping runners. `make_transfer_request` preserves it when converting a lifted request. Omission selects the default; an explicitly supplied JSON value must be a positive signed 64-bit integer (1 through 9223372036854775807). Zero, negative, null, fractional, and out-of-range values are rejected. In the Go API, the request field has type `numerics.WorkingSetBudget`; its zero value selects the default. Budgets are copied with individual requests, so raising one does not alter subsequent or concurrent requests. There is no extra upper cap on the working-set setting, and checked dimension products/sums still reject integer overflow even with a larger budget. This is an allocation estimate, not an operating-system RSS limit or a reservation of available memory.
+
+Each `base64+zlib+f64le` field has a separate wire-format limit of 512 MiB after decompression; changing the request working-set budget does not change that per-array limit. Its decoded byte count must exactly match its declared shape. Resource validation failures remain recoverable request errors in JSONL batch mode rather than process-wide failures.
 
 Transfer requests also budget retained path results and selected snapshot histories across all seeds and variants, including compression workspace. Large scans should be split into JSONL requests rather than collecting every path in one response. `workers` limits concurrent paths within a request; Python `processes` limits concurrent requests, so their product controls concurrency.
 

@@ -210,5 +210,5 @@ func (r RunRequest) validateMovingWorkingSet(snapshotCount, initialCount int, tr
 			}
 		}
 	}
-	return numerics.CheckFloat64Budget("moving request", total)
+	return r.MaxRequestWorkingSetBytes.CheckFloat64Budget("moving request", total)
 }

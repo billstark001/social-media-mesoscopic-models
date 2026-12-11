@@ -5,9 +5,9 @@ import (
 	"math"
 )
 
-// MaxRequestWorkingSetBytes is the largest estimated working set accepted for
-// one request. The solvers use this explicit guard instead of letting an
-// overflowing dimension or an accidental multi-gigabyte request reach make.
+// MaxRequestWorkingSetBytes is the default estimated working-set budget for
+// one request. An explicit WorkingSetBudget can raise or lower this default;
+// dimension overflow checks remain independent of the chosen byte budget.
 const MaxRequestWorkingSetBytes int64 = 512 << 20
 
 func CheckedProduct(name string, factors ...int) (int, error) {
@@ -36,11 +36,7 @@ func CheckedSum(name string, values ...int) (int, error) {
 }
 
 func CheckFloat64Budget(name string, elements int) error {
-	if elements < 0 || int64(elements) > MaxRequestWorkingSetBytes/8 {
-		return fmt.Errorf("%s requires an estimated %d float64 values; limit is %d bytes",
-			name, elements, MaxRequestWorkingSetBytes)
-	}
-	return nil
+	return WorkingSetBudget(0).CheckFloat64Budget(name, elements)
 }
 
 func CheckFinite(name string, value float64) error {

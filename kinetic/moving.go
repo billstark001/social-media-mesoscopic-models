@@ -99,13 +99,17 @@ func decodeInitialAtoms(r RunRequest) ([]float64, []float64, []float64, error) {
 
 func validateAtomicState(x, m, e []float64, r RunRequest) error {
 	n := len(m)
-	if n < 1 || len(x) != n || (e != nil && len(e) != n*n) {
+	if n < 1 || len(x) != n {
 		return errors.New("atomic state dimensions")
 	}
-	if _, err := numerics.CheckedProduct("atomic initialization", n, n); err != nil {
+	square, err := numerics.CheckedProduct("atomic initialization", n, n)
+	if err != nil {
 		return err
 	}
-	if err := numerics.CheckFloat64Budget("atomic initialization", n*n); err != nil {
+	if e != nil && len(e) != square {
+		return errors.New("atomic state dimensions")
+	}
+	if err := r.MaxRequestWorkingSetBytes.CheckFloat64Budget("atomic initialization", square); err != nil {
 		return err
 	}
 	total := 0.0

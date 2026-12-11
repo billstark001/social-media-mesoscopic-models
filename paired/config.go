@@ -11,6 +11,7 @@ import (
 	"smp-meso/config"
 	"smp-meso/numerics"
 	"smp-meso/protocol"
+	"strings"
 )
 
 type Evolution string
@@ -63,9 +64,12 @@ type SnapshotsConfig struct {
 }
 
 // RunRequest contains only experiment controls and model parameters used by
-// naive/base unsplit evolution. All JSON fields are required, including false
-// snapshot switches. Lifted interval and fast-slow controls are not accepted.
+// naive/base unsplit evolution. All model JSON fields are required, including
+// false snapshot switches; the working-set byte budget is optional. Lifted
+// interval and fast-slow controls are not accepted.
 type RunRequest struct {
+	MaxRequestWorkingSetBytes numerics.WorkingSetBudget `json:"max_request_working_set_bytes,omitempty"`
+
 	RequestID                  string                   `json:"request_id"`
 	Population                 int                      `json:"population"`
 	OpinionBins                int                      `json:"opinion_bins"`
@@ -116,7 +120,10 @@ func requireFields(data json.RawMessage, typ reflect.Type, path string) error {
 		}
 		for i := 0; i < typ.NumField(); i++ {
 			field := typ.Field(i)
-			name := field.Tag.Get("json")
+			name, options, _ := strings.Cut(field.Tag.Get("json"), ",")
+			if options == "omitempty" && fields[name] == nil {
+				continue
+			}
 			if err := requireFields(fields[name], field.Type, path+"."+name); err != nil {
 				return err
 			}
@@ -140,7 +147,8 @@ func requireFields(data json.RawMessage, typ reflect.Type, path string) error {
 // parameters and their validation remain shared with config.RunRequest.
 func (r RunRequest) liftedRequest(layer config.Layer, probabilities []float64) config.RunRequest {
 	return config.RunRequest{
-		RequestID: r.RequestID, Layer: layer.String(), Population: r.Population,
+		MaxRequestWorkingSetBytes: r.MaxRequestWorkingSetBytes,
+		RequestID:                 r.RequestID, Layer: layer.String(), Population: r.Population,
 		OpinionBins: r.OpinionBins, OutDegree: r.OutDegree, RecommendationCount: r.RecommendationCount,
 		MaxSteps: r.MaxSteps, Paths: 1, IntervalPaths: 1, AmbiguitySamples: 1,
 		ConfidenceLevel: .95, Workers: 1, MajorClusterMass: r.MajorClusterMass,
@@ -180,6 +188,9 @@ func (r RunRequest) snapshotSteps() ([]int, error) {
 }
 
 func (r RunRequest) Validate() error {
+	if err := r.MaxRequestWorkingSetBytes.Validate(); err != nil {
+		return err
+	}
 	probabilities, shape, err := r.Initial.Probabilities.DecodeFloat64()
 	if err != nil {
 		return fmt.Errorf("initial.probabilities: %w", err)
@@ -303,5 +314,5 @@ func (r RunRequest) validateWorkingSet(records int) error {
 	if err != nil {
 		return err
 	}
-	return numerics.CheckFloat64Budget("transfer request", total)
+	return r.MaxRequestWorkingSetBytes.CheckFloat64Budget("transfer request", total)
 }
