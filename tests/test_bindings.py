@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+import subprocess
 import tempfile
 import unittest
 from collections import Counter
@@ -185,6 +187,18 @@ class BindingsIntegrationTest(unittest.TestCase):
             output_path=Path(cls.temporary.name) / "smp-kinetic",
             backend="purego",
         )
+        cls.scheduler_binary = Path(cls.temporary.name) / "batch-scheduler"
+        subprocess.run(
+            [
+                "go",
+                "build",
+                "-o",
+                str(cls.scheduler_binary),
+                str(Path(__file__).with_name("testdata") / "scheduler_fixture.go"),
+            ],
+            cwd=Path(__file__).resolve().parents[1],
+            check=True,
+        )
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -231,39 +245,20 @@ class BindingsIntegrationTest(unittest.TestCase):
         self.assertAlmostEqual(sum(response["result"]["point"]["probabilities"]), 1.0)
 
     def test_parallel_scheduler_assigns_next_request_to_free_process(self) -> None:
-        fake = Path(self.temporary.name) / "fake-smp-meso"
-        fake.write_text(
-            """#!/usr/bin/env python3
-import json
-import sys
-import time
-
-for batch_index, line in enumerate(sys.stdin, 1):
-    request = json.loads(line)
-    print(json.dumps({
-        "event": "request_started",
-        "request_id": request["request_id"],
-        "batch_index": batch_index,
-    }), file=sys.stderr, flush=True)
-    time.sleep(request["delay"])
-    print(json.dumps({
-        "request_id": request["request_id"],
-        "result": {"delay": request["delay"]},
-    }), flush=True)
-""",
-            encoding="utf-8",
-        )
-        fake.chmod(0o755)
-        requests = [
-            {"request_id": "slow", "delay": 0.2},
-            {"request_id": "fast-1", "delay": 0.01},
-            {"request_id": "fast-2", "delay": 0.01},
-            {"request_id": "fast-3", "delay": 0.01},
-        ]
-        events: list[dict[str, object]] = []
-        responses = run_lifted_batch_parallel(
-            fake, requests, 2, progress=events.append
-        )
+        with tempfile.TemporaryDirectory() as gate_directory:
+            gate = str(Path(gate_directory) / "release-slow")
+            # The slow request cannot finish until all three fast requests
+            # have reached the free process, independent of process startup.
+            requests = [
+                {"request_id": "slow", "wait_for": gate, "wait_timeout_ms": 10_000},
+                {"request_id": "fast-1"},
+                {"request_id": "fast-2"},
+                {"request_id": "fast-3", "release": gate},
+            ]
+            events: list[dict[str, object]] = []
+            responses = run_lifted_batch_parallel(
+                self.scheduler_binary, requests, 2, progress=events.append
+            )
         self.assertEqual(
             [response["request_id"] for response in responses],
             [request["request_id"] for request in requests],
@@ -275,6 +270,26 @@ for batch_index, line in enumerate(sys.stdin, 1):
             {event["request_id"]: event["request_index"] for event in started},
             {"slow": 1, "fast-1": 2, "fast-2": 3, "fast-3": 4},
         )
+
+    def test_scheduler_fixture_reports_unreleased_gate(self) -> None:
+        with tempfile.TemporaryDirectory() as gate_directory:
+            completed = subprocess.run(
+                [str(self.scheduler_binary), "batch"],
+                input=json.dumps(
+                    {
+                        "request_id": "blocked",
+                        "wait_for": str(Path(gate_directory) / "never-released"),
+                        "wait_timeout_ms": 20,
+                    }
+                ) + "\n",
+                text=True,
+                capture_output=True,
+                timeout=10,
+                check=False,
+            )
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertEqual(completed.stdout, "")
+        self.assertIn("timed out waiting for gate", completed.stderr)
 
     def test_progress_printer_includes_process_and_failure_detail(self) -> None:
         output = StringIO()
