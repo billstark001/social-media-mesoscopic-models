@@ -2,6 +2,17 @@
   "provenance": {
     "artifact": "d1_shared_state_20260913/main_b15.jsonl",
     "sha256": "cf631de1de3449fa74300a480dcab26e7bf25a0d207bdbb3cc695faf84095dc0",
+    "producer": {
+      "go_version": "go1.27.1",
+      "goos": "darwin",
+      "goarch": "arm64",
+      "backend": "gonum-native-compatible-pure-go"
+    },
+    "producer_manifest": "d1_shared_state_20260913/experiment_manifest.json",
+    "producer_manifest_lf_sha256": "50c45be14651b9414dd7a94e90b92e9572f903d631a9abd7877dcc7719ae9720",
+    "source_manifest": "d1_shared_state_20260913/source_manifest.json",
+    "source_manifest_lf_sha256": "bae099352c8a9a87106dad55d84eab4709d8e2bef6017d4d838c777bfc81f857",
+    "source_revision": "37da41a2dcec743c6b760eb47a1f329237c09681",
     "description": "Unmodified artifact trajectories at step 50 or prior primary absorption; native Go backend. Route labels mapped to layer/evolution."
   },
   "cases": [
