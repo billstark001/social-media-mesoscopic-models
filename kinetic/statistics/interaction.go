@@ -59,3 +59,24 @@ func (plan *InteractionPlan) Potentials(rho, edge, node, edgePotential []float64
 		}
 	}
 }
+
+// PotentialsExactPositive retains the conditional law of every positive row.
+// It is used by actual-support exports; the legacy thresholded API is unchanged.
+func (plan *InteractionPlan) PotentialsExactPositive(rho, edge, node, edgePotential []float64) {
+	for source := 0; source < plan.size; source++ {
+		nodeValue, edgeValue, rowMass := 0.0, 0.0, 0.0
+		for target := 0; target < plan.size; target++ {
+			index := source*plan.size + target
+			weight := plan.interaction[index]
+			nodeValue += weight * rho[target]
+			edgeValue += weight * edge[index]
+			rowMass += edge[index]
+		}
+		node[source] = nodeValue
+		if rowMass > 0 {
+			edgePotential[source] = edgeValue / rowMass
+		} else {
+			edgePotential[source] = math.NaN()
+		}
+	}
+}

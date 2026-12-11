@@ -131,3 +131,60 @@ func TestPathwayEndpointComplementChoice(t *testing.T) {
 		}
 	}
 }
+
+func TestDynamicGeometryUsesActualDistancesAndFixedReference(t *testing.T) {
+	control := []float64{-.75, -.25, .25, .75}
+	cfg := Config{Polarization: true, Subjective: true, Homophily: true, HomophilyRaw: true, NodeEnergy: true, EdgeEnergy: true, MinimumBandwidth: .01, ObjectiveEffectiveSamples: 100, DistanceGridSize: 41, Population: 100, OutDegree: 2, Tolerance: .4, DomainWidth: 2}
+	p := NewPlan(control, make([]float64, 16), cfg)
+	reference := append([]float64(nil), p.randomPDF...)
+	x := []float64{-.1, .07, .6}
+	rho := []float64{.2, .3, .5}
+	edge := []float64{.2, .2, 0, .1, .2, .3, .1, .3, .6}
+	p.UpdateGeometry(x)
+	if len(p.distances) != 4 || p.distances[1] != math.Abs(x[0]-x[1]) {
+		t.Fatalf("actual pair distances: %v", p.distances)
+	}
+	for i, v := range reference {
+		if p.randomPDF[i] != v {
+			t.Fatal("uniform reference followed atom labels")
+		}
+	}
+	pair := make([]float64, 9)
+	for i, a := range rho {
+		for j, b := range rho {
+			pair[i*3+j] = a * b
+		}
+	}
+	weights := make([]float64, len(p.distances))
+	p.distanceMassInto(weights, pair)
+	mean := 0.0
+	for i, d := range p.distances {
+		mean += d * weights[i]
+	}
+	oracle := 0.0
+	for i, a := range rho {
+		for j, b := range rho {
+			oracle += a * b * math.Abs(x[i]-x[j])
+		}
+	}
+	if math.Abs(mean-oracle) > 1e-16 {
+		t.Fatal("distance histogram used atom index")
+	}
+	p.Record(0, rho, edge)
+	o := p.Outcome()
+	u, e := NewInteractionPlan(x, .4, 2).Energies(rho, edge)
+	if o.NodeEnergy[0] != u || o.EdgeEnergy[0] != e {
+		t.Fatal("stale interaction geometry")
+	}
+	raw := 0.0
+	for i, a := range x {
+		for j, b := range x {
+			if math.Abs(a-b) <= .4 {
+				raw += edge[i*3+j] / 2
+			}
+		}
+	}
+	if math.Abs(o.HomophilyRaw[0]-raw) > 1e-16 {
+		t.Fatal("stale confidence geometry")
+	}
+}

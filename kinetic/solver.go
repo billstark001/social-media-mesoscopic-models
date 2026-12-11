@@ -31,21 +31,22 @@ type Summary struct {
 }
 
 type Diagnostics struct {
-	Backend                string  `json:"backend"`
-	StateDimension         int     `json:"state_dimension"`
-	RecordedPoints         int     `json:"recorded_points"`
-	ElapsedSeconds         float64 `json:"elapsed_seconds"`
-	OpinionMethod          string  `json:"opinion_method"`
-	Recommender            string  `json:"recommender"`
-	MaxNodeMassResidual    float64 `json:"max_node_mass_residual"`
-	MaxFixedDegreeResidual float64 `json:"max_fixed_degree_residual"`
-	ExecutedSteps          int     `json:"executed_steps"`
-	StopReason             string  `json:"stop_reason"`
-	Converged              bool    `json:"converged"`
-	FinalStateL1Rate       float64 `json:"final_state_l1_rate"`
-	FinalNodeEnergyRate    float64 `json:"final_node_energy_rate"`
-	FinalEdgeEnergyRate    float64 `json:"final_edge_energy_rate"`
-	StableSteps            int     `json:"stable_steps"`
+	Moving                 *MovingDiagnostics `json:"moving,omitempty"`
+	Backend                string             `json:"backend"`
+	StateDimension         int                `json:"state_dimension"`
+	RecordedPoints         int                `json:"recorded_points"`
+	ElapsedSeconds         float64            `json:"elapsed_seconds"`
+	OpinionMethod          string             `json:"opinion_method"`
+	Recommender            string             `json:"recommender"`
+	MaxNodeMassResidual    float64            `json:"max_node_mass_residual"`
+	MaxFixedDegreeResidual float64            `json:"max_fixed_degree_residual"`
+	ExecutedSteps          int                `json:"executed_steps"`
+	StopReason             string             `json:"stop_reason"`
+	Converged              bool               `json:"converged"`
+	FinalStateL1Rate       float64            `json:"final_state_l1_rate"`
+	FinalNodeEnergyRate    float64            `json:"final_node_energy_rate"`
+	FinalEdgeEnergyRate    float64            `json:"final_edge_energy_rate"`
+	StableSteps            int                `json:"stable_steps"`
 }
 
 type Result struct {
@@ -176,6 +177,9 @@ func RunWithProgress(request RunRequest, progressStepInterval int, progress prot
 	started := time.Now()
 	if err := request.Validate(); err != nil {
 		return Result{}, err
+	}
+	if normalize(request.Dynamics.OpinionMethod) == "measure_moving" {
+		return runMoving(request, progressStepInterval, progress)
 	}
 	grid, err := newGrid(request)
 	if err != nil {

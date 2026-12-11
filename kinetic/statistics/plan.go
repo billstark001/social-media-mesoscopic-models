@@ -2,7 +2,10 @@
 // state trajectories. It depends only on density arrays and grid geometry.
 package statistics
 
-import "math"
+import (
+	"math"
+	"sort"
+)
 
 type Config struct {
 	Polarization              bool
@@ -51,6 +54,7 @@ type observationWorkspace struct {
 }
 
 type Plan struct {
+	dynamicGeometry  bool
 	work             observationWorkspace
 	config           Config
 	axis             []float64
@@ -345,7 +349,11 @@ func (plan *Plan) calculatePolarization(rho []float64) float64 {
 	for left := 0; left < size; left++ {
 		for right := 0; right < size; right++ {
 			value := rho[left] * rho[right]
-			mass[absInt(left-right)] += value
+			bin := absInt(left - right)
+			if plan.dynamicGeometry {
+				bin = plan.distanceBins[left*size+right]
+			}
+			mass[bin] += value
 			total += value
 		}
 	}
@@ -420,5 +428,53 @@ func (plan *Plan) prepareWorkspace() {
 	w.mass = resize(w.mass, len(plan.distances))
 	for _, values := range []*[]float64{&w.density, &w.zero, &w.far, &w.worst, &w.integrand} {
 		*values = resize(*values, len(plan.distanceAxis))
+	}
+}
+
+// UpdateGeometry binds observables to actual moving positions. Pair distances
+// are retained exactly (no spatial histogram). The uniform reference PDF and
+// its normalization remain those of the physical observation grid supplied to
+// NewPlan, rather than a uniform law over arbitrary atom labels.
+func (plan *Plan) UpdateGeometry(axis []float64) {
+	plan.dynamicGeometry = true
+	plan.axis = append(plan.axis[:0], axis...)
+	n := len(axis)
+	plan.concordance = make([]float64, n*n)
+	needDistance := plan.needPolarization || plan.needSubjective || plan.config.Pathway
+	if needDistance {
+		all := make([]float64, 0, n*(n+1)/2)
+		for i, x := range axis {
+			for j := 0; j <= i; j++ {
+				all = append(all, math.Abs(x-axis[j]))
+			}
+		}
+		sort.Float64s(all)
+		unique := all[:0]
+		for _, d := range all {
+			if len(unique) == 0 || d != unique[len(unique)-1] {
+				unique = append(unique, d)
+			}
+		}
+		plan.distances = unique
+		index := make(map[float64]int, len(unique))
+		for i, d := range unique {
+			index[d] = i
+		}
+		plan.distanceBins = make([]int, n*n)
+		for i, x := range axis {
+			for j, y := range axis {
+				plan.distanceBins[i*n+j] = index[math.Abs(x-y)]
+			}
+		}
+	}
+	for i, x := range axis {
+		for j, y := range axis {
+			if math.Abs(x-y) <= plan.config.Tolerance {
+				plan.concordance[i*n+j] = 1
+			}
+		}
+	}
+	if plan.config.NodeEnergy || plan.config.EdgeEnergy {
+		plan.interaction = NewInteractionPlan(axis, plan.config.Tolerance, plan.config.OutDegree)
 	}
 }

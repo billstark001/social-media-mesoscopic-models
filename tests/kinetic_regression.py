@@ -144,7 +144,9 @@ class ExactComparison:
             return
         if left_shape != right_shape:
             self.fail(path, f"shape {right_shape} != {left_shape}")
-        allow_nan = path.rsplit(".", 1)[-1] in {"edge_potential", "final_edge_potential"}
+        allow_nan = path.rsplit(".", 1)[-1] in {
+            "edge_potential", "final_edge_potential", "native_edge_potential", "final_native_edge_potential",
+        }
         for index in range(min(len(left), len(right)) // 8):
             a, b = left[8*index:8*index+8], right[8*index:8*index+8]
             x, y = struct.unpack("<d", a)[0], struct.unpack("<d", b)[0]

@@ -8,11 +8,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from smp_meso_bindings.arrays import FLOAT64_ENCODING, decode_float64, encode_float64
-from smp_meso_bindings.runner_utils import (
-    ProgressCallback,
-    run_batch_process,
-    run_parallel_processes,
-)
+from smp_meso_bindings.runner_utils import ProgressCallback, run_batch_process, run_parallel_processes
 
 
 def prepare_kinetic_request(request: Mapping[str, Any]) -> dict[str, Any]:
@@ -21,14 +17,13 @@ def prepare_kinetic_request(request: Mapping[str, Any]) -> dict[str, Any]:
     result = copy.deepcopy(dict(request))
     initial = result.get("initial")
     if isinstance(initial, dict):
-        probabilities = initial.get("probabilities")
-        if not isinstance(probabilities, Mapping):
-            initial["probabilities"] = encode_float64(probabilities)
+        for name in ("probabilities", "positions", "masses", "edge"):
+            if name in initial and not isinstance(initial[name], Mapping):
+                initial[name] = encode_float64(initial[name])
     snapshots = result.get("snapshots")
     if isinstance(snapshots, dict):
-        record_steps = snapshots.get("record_steps")
-        if not isinstance(record_steps, Mapping):
-            snapshots["record_steps"] = encode_float64(record_steps)
+        if "record_steps" in snapshots and not isinstance(snapshots["record_steps"], Mapping):
+            snapshots["record_steps"] = encode_float64(snapshots["record_steps"])
     return result
 
 

@@ -6,8 +6,9 @@ import "fmt"
 // It is not a full stochastic checkpoint: motifs, model parameters and RNG
 // position must be supplied separately for exact lifted continuation.
 type NodeEdgeProjection struct {
-	Rho  EncodedArray `json:"rho"`
-	Edge EncodedArray `json:"edge"`
+	Positions *EncodedArray `json:"positions,omitempty"`
+	Rho       EncodedArray  `json:"rho"`
+	Edge      EncodedArray  `json:"edge"`
 }
 
 func EncodeNodeEdgeProjection(rho, edge []float64, bins int) (NodeEdgeProjection, error) {
@@ -22,9 +23,12 @@ func EncodeNodeEdgeProjection(rho, edge []float64, bins int) (NodeEdgeProjection
 	if err != nil {
 		return NodeEdgeProjection{}, err
 	}
-	return NodeEdgeProjection{p, e}, nil
+	return NodeEdgeProjection{Rho: p, Edge: e}, nil
 }
 func (p NodeEdgeProjection) Decode(bins int) ([]float64, []float64, error) {
+	if p.Positions != nil {
+		return nil, nil, fmt.Errorf("atomic positions require a moving measure decoder")
+	}
 	rho, shape, err := p.Rho.DecodeFloat64()
 	if err != nil {
 		return nil, nil, err

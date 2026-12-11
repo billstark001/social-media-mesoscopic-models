@@ -9,13 +9,29 @@ import (
 // SnapshotSeries contains only explicitly requested state fields. Every field
 // is binary encoded; snapshots never enter the scalar observable Series.
 type SnapshotSeries struct {
-	Time               *protocol.EncodedArray `json:"time"`
-	Rho                *protocol.EncodedArray `json:"rho,omitempty"`
-	Edge               *protocol.EncodedArray `json:"edge,omitempty"`
-	FinalRho           *protocol.EncodedArray `json:"final_rho,omitempty"`
-	FinalEdge          *protocol.EncodedArray `json:"final_edge,omitempty"`
-	FinalNodePotential *protocol.EncodedArray `json:"final_node_potential,omitempty"`
-	FinalEdgePotential *protocol.EncodedArray `json:"final_edge_potential,omitempty"`
+	MovingLedgers            []MovingLedger         `json:"moving_ledgers,omitempty"`
+	MovingLedgerSteps        *protocol.EncodedArray `json:"moving_ledger_steps,omitempty"`
+	NativeVelocity           *protocol.EncodedArray `json:"native_velocity,omitempty"`
+	NativeRewiringFlux       *protocol.EncodedArray `json:"native_rewiring_flux,omitempty"`
+	NativePositions          *protocol.EncodedArray `json:"native_positions,omitempty"`
+	NativeMasses             *protocol.EncodedArray `json:"native_masses,omitempty"`
+	NativeEdge               *protocol.EncodedArray `json:"native_edge,omitempty"`
+	FinalNativePositions     *protocol.EncodedArray `json:"final_native_positions,omitempty"`
+	FinalNativeMasses        *protocol.EncodedArray `json:"final_native_masses,omitempty"`
+	FinalNativeEdge          *protocol.EncodedArray `json:"final_native_edge,omitempty"`
+	NativeNodePotential      *protocol.EncodedArray `json:"native_node_potential,omitempty"`
+	NativeEdgePotential      *protocol.EncodedArray `json:"native_edge_potential,omitempty"`
+	FinalNativeNodePotential *protocol.EncodedArray `json:"final_native_node_potential,omitempty"`
+	FinalNativeEdgePotential *protocol.EncodedArray `json:"final_native_edge_potential,omitempty"`
+	NodeEnergy               *protocol.EncodedArray `json:"node_energy,omitempty"`
+	EdgeEnergy               *protocol.EncodedArray `json:"edge_energy,omitempty"`
+	Time                     *protocol.EncodedArray `json:"time"`
+	Rho                      *protocol.EncodedArray `json:"rho,omitempty"`
+	Edge                     *protocol.EncodedArray `json:"edge,omitempty"`
+	FinalRho                 *protocol.EncodedArray `json:"final_rho,omitempty"`
+	FinalEdge                *protocol.EncodedArray `json:"final_edge,omitempty"`
+	FinalNodePotential       *protocol.EncodedArray `json:"final_node_potential,omitempty"`
+	FinalEdgePotential       *protocol.EncodedArray `json:"final_edge_potential,omitempty"`
 	// Velocity is the coefficient-bearing finite-exposure drift. It retains
 	// the C=0 no-update event rather than using E[S]/E[C].
 	Velocity      *protocol.EncodedArray `json:"velocity,omitempty"`
