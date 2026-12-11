@@ -2,6 +2,7 @@ package kinetic
 
 import (
 	"math"
+	"smp-meso/internal/stopcontrol"
 	"smp-meso/kinetic/statistics"
 )
 
@@ -15,7 +16,7 @@ type stoppingStatus struct {
 }
 
 type stoppingPlan struct {
-	config             StoppingConfig
+	control            *stopcontrol.Controller
 	outDegree          float64
 	interaction        *statistics.InteractionPlan
 	previousStep       int
@@ -23,18 +24,24 @@ type stoppingPlan struct {
 	previousEdge       []float64
 	previousNode       float64
 	previousEdgeEnergy float64
-	stableSteps        int
 	status             stoppingStatus
 }
 
 func newStoppingPlan(request RunRequest, axis []float64, current *state) *stoppingPlan {
+	cfg := request.Stopping
+	control := stopcontrol.New(stopcontrol.Config{
+		Mode: normalize(cfg.Mode), CheckEvery: cfg.CheckEvery,
+		MinimumSteps: cfg.MinimumSteps, PatienceSteps: cfg.PatienceSteps,
+		StateTolerance: cfg.StateL1Tolerance, EnergyAbsoluteTolerance: cfg.EnergyAbsoluteTolerance,
+		EnergyRelativeTolerance: cfg.EnergyRelativeTolerance,
+	})
 	if normalize(request.Stopping.Mode) == "fixed_steps" {
-		return &stoppingPlan{config: request.Stopping, outDegree: float64(request.OutDegree)}
+		return &stoppingPlan{control: control, outDegree: float64(request.OutDegree)}
 	}
 	interaction := statistics.NewInteractionPlan(axis, request.Dynamics.Tolerance, request.OutDegree)
 	node, edgeEnergy := interaction.Energies(current.Rho, current.Edge)
 	return &stoppingPlan{
-		config: request.Stopping, outDegree: float64(request.OutDegree), interaction: interaction,
+		control: control, outDegree: float64(request.OutDegree), interaction: interaction,
 		previousRho:  append([]float64(nil), current.Rho...),
 		previousEdge: append([]float64(nil), current.Edge...),
 		previousNode: node, previousEdgeEnergy: edgeEnergy,
@@ -49,14 +56,8 @@ func l1Rate(current, previous []float64, elapsed int, scale float64) float64 {
 	return total / (float64(elapsed) * scale)
 }
 
-func energyStable(rate, previous, current, absolute, relative float64) bool {
-	scale := math.Max(math.Abs(previous), math.Abs(current))
-	return rate <= absolute+relative*scale
-}
-
 func (plan *stoppingPlan) check(step int, current *state) stoppingStatus {
-	mode := normalize(plan.config.Mode)
-	if mode == "fixed_steps" || step%plan.config.CheckEvery != 0 {
+	if !plan.control.Due(step) {
 		return plan.status
 	}
 	elapsed := step - plan.previousStep
@@ -67,42 +68,20 @@ func (plan *stoppingPlan) check(step int, current *state) stoppingStatus {
 	node, edgeEnergy := plan.interaction.Energies(current.Rho, current.Edge)
 	nodeRate := math.Abs(node-plan.previousNode) / float64(elapsed)
 	edgeRate := math.Abs(edgeEnergy-plan.previousEdgeEnergy) / float64(elapsed)
-	stateStable := stateRate <= plan.config.StateL1Tolerance
-	energiesStable := energyStable(
-		nodeRate, plan.previousNode, node,
-		plan.config.EnergyAbsoluteTolerance, plan.config.EnergyRelativeTolerance,
-	) && energyStable(
-		edgeRate, plan.previousEdgeEnergy, edgeEnergy,
-		plan.config.EnergyAbsoluteTolerance, plan.config.EnergyRelativeTolerance,
-	)
-	stable := false
-	switch mode {
-	case "state":
-		stable = stateStable
-	case "energy":
-		stable = energiesStable
-	case "state_and_energy":
-		stable = stateStable && energiesStable
-	case "state_or_energy":
-		stable = stateStable || energiesStable
-	}
-	if step < plan.config.MinimumSteps {
-		stable = false
-	}
-	if stable {
-		plan.stableSteps += elapsed
-	} else {
-		plan.stableSteps = 0
-	}
+	decision := plan.control.Evaluate(step, elapsed, stopcontrol.Sample{
+		StateRate: stateRate, NodeEnergyRate: nodeRate, EdgeEnergyRate: edgeRate,
+		PreviousNodeEnergy: plan.previousNode, NodeEnergy: node,
+		PreviousEdgeEnergy: plan.previousEdgeEnergy, EdgeEnergy: edgeEnergy,
+	})
 	copy(plan.previousRho, current.Rho)
 	copy(plan.previousEdge, current.Edge)
 	plan.previousNode = node
 	plan.previousEdgeEnergy = edgeEnergy
 	plan.previousStep = step
 	plan.status = stoppingStatus{
-		stop:   step >= plan.config.MinimumSteps && plan.stableSteps >= plan.config.PatienceSteps,
-		reason: "converged_" + mode, stateL1Rate: stateRate, nodeEnergyRate: nodeRate,
-		edgeEnergyRate: edgeRate, stableSteps: plan.stableSteps,
+		stop: decision.Stop, reason: decision.Reason, stateL1Rate: decision.StateRate,
+		nodeEnergyRate: decision.NodeEnergyRate, edgeEnergyRate: decision.EdgeEnergyRate,
+		stableSteps: decision.StableSteps,
 	}
 	return plan.status
 }

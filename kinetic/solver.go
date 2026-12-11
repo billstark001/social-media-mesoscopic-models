@@ -192,17 +192,9 @@ func RunWithProgress(request RunRequest, progressStepInterval int, progress prot
 	if err != nil {
 		return Result{}, err
 	}
-	emit := func(event protocol.ProgressEvent) {
-		if progress == nil {
-			return
-		}
-		event.RequestID = request.RequestID
-		event.Solver = "kinetic"
-		event.TotalSteps = request.Steps
-		event.ElapsedSeconds = time.Since(started).Seconds()
-		progress(event)
-	}
-	emit(protocol.ProgressEvent{Event: "request_started"})
+	reporter := newProgressReporter(request, progressStepInterval, started, progress)
+	reporter.Send(protocol.ProgressEvent{Event: "request_started"})
+	schedule := newRecordSchedule(request.RecordEvery, request.Steps, nil)
 	measure.ObservePathway(current.Rho, current.Edge)
 	measure.Record(0, current.Rho, current.Edge)
 	maxNodeMassResidual, maxFixedDegreeResidual := conservationResiduals(current)
@@ -226,18 +218,16 @@ func RunWithProgress(request RunRequest, progressStepInterval int, progress prot
 		nodeResidual, degreeResidual := conservationResiduals(current)
 		maxNodeMassResidual = math.Max(maxNodeMassResidual, nodeResidual)
 		maxFixedDegreeResidual = math.Max(maxFixedDegreeResidual, degreeResidual)
-		if step%request.RecordEvery == 0 || step == request.Steps {
+		if schedule.Regular(step) {
 			measure.Record(float64(step)*request.Dt, current.Rho, current.Edge)
 			recorded++
 		}
-		if progressStepInterval > 0 && step%progressStepInterval == 0 {
-			emit(protocol.ProgressEvent{Event: "step_heartbeat", Step: step})
-		}
+		reporter.Heartbeat(step)
 		executedSteps = step
 		status := stopper.check(step, current)
 		if status.stop {
 			stopStatus = status
-			if step%request.RecordEvery != 0 && step != request.Steps {
+			if !schedule.Regular(step) {
 				measure.Record(float64(step)*request.Dt, current.Rho, current.Edge)
 				recorded++
 			}
@@ -249,7 +239,7 @@ func RunWithProgress(request RunRequest, progressStepInterval int, progress prot
 		stopStatus.reason = "max_steps"
 		stopStatus.stop = false
 	}
-	if snapshots != nil && snapshots.wants(executedSteps) {
+	if snapshots != nil && snapshots.schedule.Wants(executedSteps) {
 		var finalFields *fields
 		if snapshots.requiresField {
 			structuralScore := current.plan.structuralScore(current)
@@ -280,7 +270,7 @@ func RunWithProgress(request RunRequest, progressStepInterval int, progress prot
 	if err != nil {
 		return Result{}, err
 	}
-	emit(protocol.ProgressEvent{Event: "request_completed", Step: executedSteps, StateDimension: dimension})
+	reporter.Send(protocol.ProgressEvent{Event: "request_completed", Step: executedSteps, StateDimension: dimension})
 	return result, nil
 }
 

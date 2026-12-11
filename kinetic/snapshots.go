@@ -26,8 +26,7 @@ type SnapshotSeries struct {
 
 type snapshotCollector struct {
 	request       RunRequest
-	steps         []int
-	next          int
+	schedule      snapshotSchedule
 	moments       momentBuilder
 	time          []float64
 	rho           []float64
@@ -52,7 +51,7 @@ func newSnapshotCollector(request RunRequest, axis []float64) (*snapshotCollecto
 	count := len(steps)
 	size := request.OpinionBins
 	result := &snapshotCollector{
-		request: request, steps: steps, time: make([]float64, 0, count),
+		request: request, schedule: snapshotSchedule{steps: steps}, time: make([]float64, 0, count),
 		requiresField: request.Snapshots.Velocity || request.Snapshots.RewiringFlux,
 	}
 	if request.Snapshots.Rho {
@@ -83,12 +82,8 @@ func newSnapshotCollector(request RunRequest, axis []float64) (*snapshotCollecto
 	return result, nil
 }
 
-func (collector *snapshotCollector) wants(step int) bool {
-	return collector != nil && collector.next < len(collector.steps) && collector.steps[collector.next] == step
-}
-
 func (collector *snapshotCollector) record(step int, current *state, values *fields) error {
-	if !collector.wants(step) {
+	if collector == nil || !collector.schedule.Wants(step) {
 		return nil
 	}
 	if collector.requiresField && values == nil {
@@ -124,7 +119,7 @@ func (collector *snapshotCollector) record(step int, current *state, values *fie
 			collector.edgePotential = append(collector.edgePotential, edgePotential...)
 		}
 	}
-	collector.next++
+	collector.schedule.next++
 	return nil
 }
 
@@ -143,7 +138,7 @@ func (collector *snapshotCollector) outcome(final *state) (*SnapshotSeries, erro
 	if collector == nil {
 		return nil, nil
 	}
-	count := collector.next
+	count := collector.schedule.next
 	size := collector.request.OpinionBins
 	result := &SnapshotSeries{}
 	var err error

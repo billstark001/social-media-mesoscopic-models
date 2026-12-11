@@ -4,12 +4,9 @@ package kinetic
 import (
 	"fmt"
 	"math"
-	"math/rand/v2"
 	"smp-meso/kinetic/statistics"
 	"smp-meso/numerics"
 	"smp-meso/protocol"
-	"smp-meso/trajectory"
-	"time"
 )
 
 type InspectionFrame struct {
@@ -121,10 +118,8 @@ func NewTraceSession(r RunRequest, options TraceOptions) (*TraceSession, error) 
 	if !isFiniteNonnegative(physicalDt) || physicalDt == 0 {
 		return nil, fmt.Errorf("physical step must be finite and positive")
 	}
-	for i, k := range snapshotSteps {
-		if k < 0 || k > r.Steps || (i > 0 && k <= snapshotSteps[i-1]) {
-			return nil, fmt.Errorf("snapshot steps must increase within [0,steps]")
-		}
+	if err := validateSnapshotSteps(snapshotSteps, r.Steps); err != nil {
+		return nil, err
 	}
 	checked := r
 	encodedSteps := make([]float64, len(snapshotSteps))
@@ -155,10 +150,7 @@ func NewTraceSession(r RunRequest, options TraceOptions) (*TraceSession, error) 
 		return nil, fmt.Errorf("measure physical_dt must equal dt")
 	}
 	out := &TraceResult{Axis: append([]float64(nil), s.grid.Axis...)}
-	wanted := map[int]bool{}
-	for _, k := range snapshotSteps {
-		wanted[k] = true
-	}
+	schedule := newRecordSchedule(r.RecordEvery, r.Steps, snapshotSteps)
 	recommend := planRecommender(r)
 	advance := planOpinionEvolution(r, s.grid, physicalDt)
 	w := newStepWorkspace(r.OpinionBins)
@@ -174,7 +166,7 @@ func NewTraceSession(r RunRequest, options TraceOptions) (*TraceSession, error) 
 		f.Time = float64(k) * r.Dt
 		f.BudgetRewire = cumulativeRw
 		f.BudgetMotion = cumulativeMotion
-		if wanted[k] || k == r.Steps {
+		if schedule.StateSnapshot(k, status.stop) {
 			f.Rho = append([]float64(nil), s.Rho...)
 			f.Edge = append([]float64(nil), s.Edge...)
 			values := computeFields(s, recommend, s.plan.structuralScore(s))
@@ -200,11 +192,7 @@ func NewTraceSession(r RunRequest, options TraceOptions) (*TraceSession, error) 
 	out.Diagnostics.MaxNodeMassResidual = nodeRes
 	out.Diagnostics.MaxFixedDegreeResidual = rowRes
 	energy := statistics.NewInteractionPlan(s.grid.Axis, r.Dynamics.Tolerance, r.OutDegree)
-	cursor, err := trajectory.New[state, struct{}](s, nil, 0)
-	if err != nil {
-		return nil, err
-	}
-	advanceOne := func(s *state, _ *rand.Rand) (struct{}, error) {
+	advanceOne := func(_ int) error {
 		before, afterRw := 0.0, 0.0
 		if budgets {
 			_, before = energy.Energies(s.Rho, s.Edge)
@@ -217,7 +205,7 @@ func NewTraceSession(r RunRequest, options TraceOptions) (*TraceSession, error) 
 		}
 		values := computeFields(s, recommend, s.plan.structuralScore(s))
 		if err := applyKineticStep(s, r, values, advance, w, onRewire); err != nil {
-			return struct{}{}, err
+			return err
 		}
 		if budgets {
 			_, after := energy.Energies(s.Rho, s.Edge)
@@ -227,20 +215,16 @@ func NewTraceSession(r RunRequest, options TraceOptions) (*TraceSession, error) 
 		nr, er := conservationResiduals(s)
 		out.Diagnostics.MaxNodeMassResidual = math.Max(out.Diagnostics.MaxNodeMassResidual, nr)
 		out.Diagnostics.MaxFixedDegreeResidual = math.Max(out.Diagnostics.MaxFixedDegreeResidual, er)
-		return struct{}{}, nil
+		return nil
 	}
-	observe := func(point trajectory.Point[state, struct{}]) (bool, error) {
-		k := point.Step
+	observe := func(k int) (bool, error) {
 		if k == 0 {
 			record(0)
 			return false, nil
 		}
 		status = stopper.check(k, s)
 		out.Diagnostics.ExecutedSteps = k
-		if k%r.RecordEvery == 0 || wanted[k] || k == r.Steps || status.stop {
-			if status.stop {
-				wanted[k] = true
-			}
+		if schedule.TraceRecord(k, status.stop) {
 			record(k)
 		}
 
@@ -256,7 +240,29 @@ func NewTraceSession(r RunRequest, options TraceOptions) (*TraceSession, error) 
 	out.Diagnostics.Backend = numerics.ActiveBackend.Name()
 	out.Diagnostics.StateDimension = len(s.Rho) + len(s.Edge) + len(s.Wedge)
 	out.Diagnostics.Recommender = normalize(r.Recommender.Type)
-	return &TraceSession{cursor: cursor, result: out, advance: advanceOne, observe: observe, maximumSteps: r.Steps, observables: observables, pathway: r.Observables.Pathway}, nil
+	execution, err := newExecution(r.Steps, advanceOne, observe)
+	if err != nil {
+		return nil, err
+	}
+	result := func() TraceResult {
+		outcome := observables.Outcome()
+		if r.Observables.Pathway {
+			v := outcome.Pathway
+			out.Pathway = &v
+		}
+		out.Polarization = outcome.Polarization
+		out.Homophily = outcome.Homophily
+		out.Diagnostics.RecordedPoints = len(out.Frames)
+		out.Diagnostics.ElapsedSeconds = execution.elapsed.Seconds()
+		if !out.Diagnostics.Converged {
+			out.Diagnostics.StopReason = "max_steps"
+			if execution.Step() < r.Steps {
+				out.Diagnostics.StopReason = "partial_horizon"
+			}
+		}
+		return *out
+	}
+	return &TraceSession{execution: execution, result: result}, nil
 }
 
 type FrozenFields struct {
@@ -309,45 +315,18 @@ func InspectFrozenState(r RunRequest, projection *protocol.NodeEdgeProjection) (
 // in-memory continuation preserves stopping patience and the online path integral.
 // A node/edge projection alone restarts state, not these accumulated observables.
 type TraceSession struct {
-	cursor       *trajectory.Cursor[state, struct{}]
-	result       *TraceResult
-	advance      trajectory.Stepper[state, struct{}]
-	observe      trajectory.Observer[state, struct{}]
-	maximumSteps int
-	observables  *statistics.Plan
-	pathway      bool
+	execution *execution
+	result    func() TraceResult
 }
 
 func (s *TraceSession) Continue(lastStep int) error {
-	if s == nil || s.cursor == nil {
+	if s == nil || s.execution == nil {
 		return fmt.Errorf("nil kinetic trace session")
 	}
-	if lastStep > s.maximumSteps {
-		return fmt.Errorf("horizon exceeds configured maximum")
-	}
-	started := time.Now()
-	err := s.cursor.Continue(lastStep, s.advance, s.observe)
-	s.result.Diagnostics.ElapsedSeconds += time.Since(started).Seconds()
-	return err
+	return s.execution.Continue(lastStep)
 }
-func (s *TraceSession) Step() int { return s.cursor.Step() }
-func (s *TraceSession) Result() TraceResult {
-	outcome := s.observables.Outcome()
-	if s.pathway {
-		v := outcome.Pathway
-		s.result.Pathway = &v
-	}
-	s.result.Polarization = outcome.Polarization
-	s.result.Homophily = outcome.Homophily
-	s.result.Diagnostics.RecordedPoints = len(s.result.Frames)
-	if !s.result.Diagnostics.Converged {
-		s.result.Diagnostics.StopReason = "max_steps"
-		if s.cursor.Step() < s.maximumSteps {
-			s.result.Diagnostics.StopReason = "partial_horizon"
-		}
-	}
-	return *s.result
-}
+func (s *TraceSession) Step() int           { return s.execution.Step() }
+func (s *TraceSession) Result() TraceResult { return s.result() }
 
 // TraceFromState is the one-shot adapter for the resumable kinetic trace session.
 func TraceFromState(r RunRequest, options TraceOptions) (TraceResult, error) {
