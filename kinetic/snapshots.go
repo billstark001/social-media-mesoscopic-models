@@ -52,6 +52,8 @@ type snapshotCollector struct {
 	nodePotential []float64
 	edgePotential []float64
 	interaction   *statistics.InteractionPlan
+	nodeWork      []float64
+	edgeWork      []float64
 	requiresField bool
 }
 
@@ -88,6 +90,7 @@ func newSnapshotCollector(request RunRequest, axis []float64) (*snapshotCollecto
 		result.interaction = statistics.NewInteractionPlan(
 			axis, request.Dynamics.Tolerance, request.OutDegree,
 		)
+		result.nodeWork, result.edgeWork = make([]float64, size), make([]float64, size)
 	}
 	if request.Snapshots.NodePotential {
 		result.nodePotential = make([]float64, 0, count*size)
@@ -125,8 +128,7 @@ func (collector *snapshotCollector) record(step int, current *state, values *fie
 		collector.rewiringFlux = append(collector.rewiringFlux, values.RewiringFlux...)
 	}
 	if collector.interaction != nil {
-		node := make([]float64, collector.request.OpinionBins)
-		edgePotential := make([]float64, collector.request.OpinionBins)
+		node, edgePotential := collector.nodeWork, collector.edgeWork
 		collector.interaction.Potentials(current.Rho, current.Edge, node, edgePotential)
 		if collector.request.Snapshots.NodePotential {
 			collector.nodePotential = append(collector.nodePotential, node...)
@@ -190,8 +192,7 @@ func (collector *snapshotCollector) outcome(final *state) (*SnapshotSeries, erro
 		}
 	}
 	if collector.request.Snapshots.FinalNodePotential || collector.request.Snapshots.FinalEdgePotential {
-		node := make([]float64, size)
-		edgePotential := make([]float64, size)
+		node, edgePotential := collector.nodeWork, collector.edgeWork
 		collector.interaction.Potentials(final.Rho, final.Edge, node, edgePotential)
 		if collector.request.Snapshots.FinalNodePotential {
 			if result.FinalNodePotential, err = encodeSnapshot(node, size); err != nil {

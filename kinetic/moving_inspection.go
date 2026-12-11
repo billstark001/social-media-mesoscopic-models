@@ -3,7 +3,6 @@ package kinetic
 import (
 	"fmt"
 	"math"
-	"smp-meso/kinetic/statistics"
 	"smp-meso/numerics"
 	"smp-meso/protocol"
 )
@@ -51,11 +50,13 @@ func newMovingTraceSession(r RunRequest, o TraceOptions) (*TraceSession, error) 
 	}
 	out := &TraceResult{Axis: append([]float64(nil), m.observationAxis...)}
 	schedule := newRecordSchedule(r.RecordEvery, r.Steps, o.SnapshotSteps)
+	inspector := newStateInspector(m.axis, r.Dynamics.Tolerance, r.OutDegree)
 	cumulativeRw, cumulativeMotion := 0.0, 0.0
 	record := func(k int) error {
 		s := m.solver
 		m.record(k)
-		frame := DescribeState(m.axis, s.Mass, s.Edge, r.Dynamics.Tolerance, r.OutDegree)
+		inspector.updateGeometry(m.axis)
+		frame := inspector.describe(s.Mass, s.Edge)
 		frame.Step = k
 		frame.Time = float64(k) * r.Dt
 		frame.BudgetRewire = cumulativeRw
@@ -64,7 +65,9 @@ func newMovingTraceSession(r RunRequest, o TraceOptions) (*TraceSession, error) 
 			frame.Positions = append([]float64(nil), m.axis...)
 			frame.Rho = append([]float64(nil), s.Mass...)
 			frame.Edge = append([]float64(nil), s.Edge...)
-			frame.ProjectedRho, frame.ProjectedEdge = m.project(s.Edge)
+			frame.ProjectedRho = make([]float64, r.OpinionBins)
+			frame.ProjectedEdge = make([]float64, r.OpinionBins*r.OpinionBins)
+			m.projectInto(frame.ProjectedRho, frame.ProjectedEdge, s.Edge)
 			fields, err := s.Inspect()
 			if err != nil {
 				return err
@@ -74,7 +77,7 @@ func newMovingTraceSession(r RunRequest, o TraceOptions) (*TraceSession, error) 
 				frame.Velocity[i] = r.Dynamics.Influence * m.scale * d
 			}
 			np, ep := make([]float64, len(s.Mass)), make([]float64, len(s.Mass))
-			statistics.NewInteractionPlan(m.axis, r.Dynamics.Tolerance, r.OutDegree).PotentialsExactPositive(s.Mass, s.Edge, np, ep)
+			inspector.interaction.PotentialsExactPositive(s.Mass, s.Edge, np, ep)
 			frame.NodePotential = np
 			frame.EdgePotential = make([]*float64, len(ep))
 			for i, v := range ep {
@@ -90,11 +93,12 @@ func newMovingTraceSession(r RunRequest, o TraceOptions) (*TraceSession, error) 
 	advance := func(next int) error {
 		before, afterRw := 0.0, 0.0
 		if o.EnergyBudgets {
-			_, before = statistics.NewInteractionPlan(m.axis, r.Dynamics.Tolerance, r.OutDegree).Energies(m.solver.Mass, m.solver.Edge)
+			inspector.updateGeometry(m.axis)
+			_, before = inspector.interaction.Energies(m.solver.Mass, m.solver.Edge)
 		}
 		onRewire := func(edge []float64) {
 			if o.EnergyBudgets {
-				_, afterRw = statistics.NewInteractionPlan(m.axis, r.Dynamics.Tolerance, r.OutDegree).Energies(m.solver.Mass, edge)
+				_, afterRw = inspector.interaction.Energies(m.solver.Mass, edge)
 				cumulativeRw += afterRw - before
 			}
 		}
@@ -102,7 +106,8 @@ func newMovingTraceSession(r RunRequest, o TraceOptions) (*TraceSession, error) 
 			return err
 		}
 		if o.EnergyBudgets {
-			_, after := statistics.NewInteractionPlan(m.axis, r.Dynamics.Tolerance, r.OutDegree).Energies(m.solver.Mass, m.solver.Edge)
+			inspector.updateGeometry(m.axis)
+			_, after := inspector.interaction.Energies(m.solver.Mass, m.solver.Edge)
 			cumulativeMotion += after - afterRw
 		}
 		return nil

@@ -65,29 +65,11 @@ func newProjectedState(r RunRequest, rho, edge []float64) (*state, error) {
 }
 
 func DescribeState(axis, rho, edge []float64, epsilon float64, degree int) InspectionFrame {
-	p := statistics.NewInteractionPlan(axis, epsilon, degree)
-	u, e := p.Energies(rho, edge)
-	f := InspectionFrame{NodeEnergy: u, EdgeEnergy: e}
-	mean := 0.0
-	for i, x := range axis {
-		mean += x * rho[i]
-	}
-	incoming := make([]float64, len(axis))
-	for i, x := range axis {
-		f.Variance += rho[i] * (x - mean) * (x - mean)
-		for j, y := range axis {
-			incoming[j] += edge[i*len(axis)+j] / float64(degree)
-			if math.Abs(x-y) > epsilon {
-				f.Discordant += edge[i*len(axis)+j] / float64(degree)
-			}
-		}
-	}
-	for i, x := range axis {
-		for j, y := range axis {
-			f.ReferenceEnergy += .5 * math.Min((x-y)*(x-y), epsilon*epsilon) * rho[i] * incoming[j]
-		}
-	}
-	return f
+	// The one-shot API only borrows its inputs for this call. Persistent trace
+	// inspectors own their axis so later geometry updates cannot alias callers.
+	inspector := stateInspector{axis: axis, incoming: make([]float64, len(axis)),
+		interaction: statistics.NewInteractionPlan(axis, epsilon, degree), epsilon: epsilon, degree: degree}
+	return inspector.describe(rho, edge)
 }
 
 // TraceOptions separates the physical increment interval from the numerical step.
@@ -164,10 +146,11 @@ func NewTraceSession(r RunRequest, options TraceOptions) (*TraceSession, error) 
 	observables.ObservePathway(s.Rho, s.Edge)
 	stopper := newStoppingPlan(r, s.grid.Axis, s)
 	status := stoppingStatus{reason: "max_steps"}
+	inspector := newStateInspector(s.grid.Axis, r.Dynamics.Tolerance, r.OutDegree)
 	cumulativeRw, cumulativeMotion := 0.0, 0.0
 	record := func(k int) {
 		observables.Record(float64(k)*r.Dt, s.Rho, s.Edge)
-		f := DescribeState(s.grid.Axis, s.Rho, s.Edge, r.Dynamics.Tolerance, r.OutDegree)
+		f := inspector.describe(s.Rho, s.Edge)
 		f.Step = k
 		f.Time = float64(k) * r.Dt
 		f.BudgetRewire = cumulativeRw
@@ -182,7 +165,7 @@ func NewTraceSession(r RunRequest, options TraceOptions) (*TraceSession, error) 
 				f.Velocity[i] = r.Dynamics.Influence * m.Mean[i]
 			}
 			np, ep := make([]float64, len(s.Rho)), make([]float64, len(s.Rho))
-			statistics.NewInteractionPlan(s.grid.Axis, r.Dynamics.Tolerance, r.OutDegree).Potentials(s.Rho, s.Edge, np, ep)
+			inspector.interaction.Potentials(s.Rho, s.Edge, np, ep)
 			f.NodePotential = np
 			f.EdgePotential = make([]*float64, len(ep))
 			for i, x := range ep {
@@ -197,7 +180,7 @@ func NewTraceSession(r RunRequest, options TraceOptions) (*TraceSession, error) 
 	nodeRes, rowRes := conservationResiduals(s)
 	out.Diagnostics.MaxNodeMassResidual = nodeRes
 	out.Diagnostics.MaxFixedDegreeResidual = rowRes
-	energy := statistics.NewInteractionPlan(s.grid.Axis, r.Dynamics.Tolerance, r.OutDegree)
+	energy := inspector.interaction
 	advanceOne := func(_ int) error {
 		before, afterRw := 0.0, 0.0
 		if budgets {

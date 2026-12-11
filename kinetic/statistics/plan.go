@@ -60,6 +60,7 @@ type Plan struct {
 	axis             []float64
 	concordance      []float64
 	distanceBins     []int
+	distanceIndex    map[float64]int
 	distances        []float64
 	distanceAxis     []float64
 	randomPDF        []float64
@@ -418,17 +419,18 @@ func (plan *Plan) calculateHomophily(edge []float64) (float64, float64) {
 
 // Scratch belongs to one Plan and never escapes into Outcome histories.
 func (plan *Plan) prepareWorkspace() {
-	resize := func(values []float64, size int) []float64 {
-		if cap(values) < size {
-			return make([]float64, size)
-		}
-		return values[:size]
-	}
 	w := &plan.work
-	w.mass = resize(w.mass, len(plan.distances))
+	w.mass = resizeWorkspace(w.mass, len(plan.distances))
 	for _, values := range []*[]float64{&w.density, &w.zero, &w.far, &w.worst, &w.integrand} {
-		*values = resize(*values, len(plan.distanceAxis))
+		*values = resizeWorkspace(*values, len(plan.distanceAxis))
 	}
+}
+
+func resizeWorkspace[T any](values []T, size int) []T {
+	if cap(values) < size {
+		return make([]T, size)
+	}
+	return values[:size]
 }
 
 // UpdateGeometry binds observables to actual moving positions. Pair distances
@@ -439,10 +441,14 @@ func (plan *Plan) UpdateGeometry(axis []float64) {
 	plan.dynamicGeometry = true
 	plan.axis = append(plan.axis[:0], axis...)
 	n := len(axis)
-	plan.concordance = make([]float64, n*n)
+	needConcordance := plan.needHomophily || plan.config.Pathway
+	if needConcordance {
+		plan.concordance = resizeWorkspace(plan.concordance, n*n)
+		clear(plan.concordance)
+	}
 	needDistance := plan.needPolarization || plan.needSubjective || plan.config.Pathway
 	if needDistance {
-		all := make([]float64, 0, n*(n+1)/2)
+		all := resizeWorkspace(plan.distances, n*(n+1)/2)[:0]
 		for i, x := range axis {
 			for j := 0; j <= i; j++ {
 				all = append(all, math.Abs(x-axis[j]))
@@ -456,25 +462,31 @@ func (plan *Plan) UpdateGeometry(axis []float64) {
 			}
 		}
 		plan.distances = unique
-		index := make(map[float64]int, len(unique))
-		for i, d := range unique {
-			index[d] = i
+		if plan.distanceIndex == nil {
+			plan.distanceIndex = make(map[float64]int, len(unique))
+		} else {
+			clear(plan.distanceIndex)
 		}
-		plan.distanceBins = make([]int, n*n)
+		for i, d := range unique {
+			plan.distanceIndex[d] = i
+		}
+		plan.distanceBins = resizeWorkspace(plan.distanceBins, n*n)
 		for i, x := range axis {
 			for j, y := range axis {
-				plan.distanceBins[i*n+j] = index[math.Abs(x-y)]
+				plan.distanceBins[i*n+j] = plan.distanceIndex[math.Abs(x-y)]
 			}
 		}
 	}
-	for i, x := range axis {
-		for j, y := range axis {
-			if math.Abs(x-y) <= plan.config.Tolerance {
-				plan.concordance[i*n+j] = 1
+	if needConcordance {
+		for i, x := range axis {
+			for j, y := range axis {
+				if math.Abs(x-y) <= plan.config.Tolerance {
+					plan.concordance[i*n+j] = 1
+				}
 			}
 		}
 	}
 	if plan.config.NodeEnergy || plan.config.EdgeEnergy {
-		plan.interaction = NewInteractionPlan(axis, plan.config.Tolerance, plan.config.OutDegree)
+		plan.interaction.UpdateGeometry(axis)
 	}
 }

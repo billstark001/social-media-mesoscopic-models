@@ -6,10 +6,12 @@ import (
 )
 
 type movingSnapshots struct {
-	request  RunRequest
-	schedule snapshotSchedule
-	data     map[string][]float64
-	ledgers  []MovingLedger
+	request                                    RunRequest
+	schedule                                   snapshotSchedule
+	data                                       map[string][]float64
+	ledgers                                    []MovingLedger
+	projectedRho, projectedEdge, projectedFlux []float64
+	nativeInteraction, projectedInteraction    *statistics.InteractionPlan
 }
 
 func newMovingSnapshots(r RunRequest) (*movingSnapshots, error) {
@@ -37,12 +39,47 @@ func (c *movingSnapshots) append(k string, v []float64) {
 		c.data[k] = append(c.data[k], v...)
 	}
 }
+
+// The collector consumes these buffers immediately by append or encoding.
+// Projected observations never share memory with retained native snapshots.
+func (c *movingSnapshots) projectState(m *movingRuntime, needRho, needEdge bool) (rho, edge []float64) {
+	b := m.request.OpinionBins
+	if needRho {
+		if c.projectedRho == nil {
+			c.projectedRho = make([]float64, b)
+		}
+		rho = c.projectedRho
+	}
+	if needEdge {
+		if c.projectedEdge == nil {
+			c.projectedEdge = make([]float64, b*b)
+		}
+		edge = c.projectedEdge
+	}
+	m.projectInto(rho, edge, m.solver.Edge)
+	return rho, edge
+}
+
+func (c *movingSnapshots) interactions(m *movingRuntime) (*statistics.InteractionPlan, *statistics.InteractionPlan) {
+	r := m.request
+	if c.nativeInteraction == nil {
+		c.nativeInteraction = statistics.NewInteractionPlan(m.axis, r.Dynamics.Tolerance, r.OutDegree)
+	} else {
+		c.nativeInteraction.UpdateGeometry(m.axis)
+	}
+	if c.projectedInteraction == nil && (r.Snapshots.NodePotential || r.Snapshots.EdgePotential || r.Snapshots.FinalNodePotential || r.Snapshots.FinalEdgePotential) {
+		c.projectedInteraction = statistics.NewInteractionPlan(m.observationAxis, r.Dynamics.Tolerance, r.OutDegree)
+	}
+	return c.nativeInteraction, c.projectedInteraction
+}
+
 func (c *movingSnapshots) record(step int, m *movingRuntime) error {
 	if c == nil || !c.schedule.Wants(step) {
 		return nil
 	}
 	s, r := m.solver, m.request
-	rho, edge := m.project(s.Edge)
+	potentials := r.Snapshots.NodePotential || r.Snapshots.EdgePotential
+	rho, edge := c.projectState(m, r.Snapshots.Rho || r.Snapshots.Velocity || potentials, r.Snapshots.Edge || potentials)
 	c.append("time", []float64{float64(step) * r.Dt})
 	c.append("moving_ledger_steps", []float64{float64(step)})
 	c.ledgers = append(c.ledgers, exportMovingLedger(s.LastLedger))
@@ -51,7 +88,7 @@ func (c *movingSnapshots) record(step int, m *movingRuntime) error {
 	c.append("native_positions", m.axis)
 	c.append("native_masses", s.Mass)
 	c.append("native_edge", s.Edge)
-	interaction := statistics.NewInteractionPlan(m.axis, r.Dynamics.Tolerance, r.OutDegree)
+	interaction, projectedInteraction := c.interactions(m)
 	u, e := interaction.Energies(s.Mass, s.Edge)
 	c.append("node_energy", []float64{u})
 	c.append("edge_energy", []float64{e})
@@ -80,8 +117,11 @@ func (c *movingSnapshots) record(step int, m *movingRuntime) error {
 			for i, v := range f.Rewired {
 				flux[i] = (v - s.Edge[i]) / r.Dt
 			}
-			_, pf := m.project(flux)
-			c.append("rewiring_flux", pf)
+			if c.projectedFlux == nil {
+				c.projectedFlux = make([]float64, r.OpinionBins*r.OpinionBins)
+			}
+			m.projectInto(nil, c.projectedFlux, flux)
+			c.append("rewiring_flux", c.projectedFlux)
 			c.append("native_rewiring_flux", flux)
 		}
 	}
@@ -91,7 +131,7 @@ func (c *movingSnapshots) record(step int, m *movingRuntime) error {
 		c.append("native_node_potential", np)
 		c.append("native_edge_potential", ep)
 		np, ep = make([]float64, r.OpinionBins), make([]float64, r.OpinionBins)
-		statistics.NewInteractionPlan(m.observationAxis, r.Dynamics.Tolerance, r.OutDegree).PotentialsExactPositive(rho, edge, np, ep)
+		projectedInteraction.PotentialsExactPositive(rho, edge, np, ep)
 		c.append("node_potential", np)
 		c.append("edge_potential", ep)
 	}
@@ -124,7 +164,8 @@ func (c *movingSnapshots) outcome(m *movingRuntime) (*SnapshotSeries, error) {
 		}
 	}
 	r, s := m.request, m.solver
-	rho, edge := m.project(s.Edge)
+	potentials := r.Snapshots.FinalNodePotential || r.Snapshots.FinalEdgePotential
+	rho, edge := c.projectState(m, r.Snapshots.FinalRho || potentials, r.Snapshots.FinalEdge || potentials)
 	finals := []struct {
 		on     bool
 		target **protocol.EncodedArray
@@ -145,10 +186,11 @@ func (c *movingSnapshots) outcome(m *movingRuntime) (*SnapshotSeries, error) {
 		}
 	}
 	if r.Snapshots.FinalNodePotential || r.Snapshots.FinalEdgePotential {
+		interaction, projectedInteraction := c.interactions(m)
 		np, ep := make([]float64, n), make([]float64, n)
-		statistics.NewInteractionPlan(m.axis, r.Dynamics.Tolerance, r.OutDegree).PotentialsExactPositive(s.Mass, s.Edge, np, ep)
+		interaction.PotentialsExactPositive(s.Mass, s.Edge, np, ep)
 		pnp, pep := make([]float64, b), make([]float64, b)
-		statistics.NewInteractionPlan(m.observationAxis, r.Dynamics.Tolerance, r.OutDegree).PotentialsExactPositive(rho, edge, pnp, pep)
+		projectedInteraction.PotentialsExactPositive(rho, edge, pnp, pep)
 		fs := []struct {
 			on     bool
 			target **protocol.EncodedArray

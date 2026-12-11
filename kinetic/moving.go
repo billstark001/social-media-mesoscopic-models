@@ -144,6 +144,7 @@ type movingRuntime struct {
 	center, scale         float64
 	initialCompression    *movingmoment.Ledger
 	initialization        string
+	projectionIndices     []int
 }
 
 func newMovingRuntime(r RunRequest, projection *protocol.NodeEdgeProjection) (*movingRuntime, error) {
@@ -301,10 +302,7 @@ func newMovingRuntime(r RunRequest, projection *protocol.NodeEdgeProjection) (*m
 }
 
 func (m *movingRuntime) updateGeometry() {
-	m.axis = make([]float64, len(m.solver.X))
-	for i, x := range m.solver.X {
-		m.axis[i] = x
-	}
+	m.axis = append(m.axis[:0], m.solver.X...)
 	m.measureGeometryDirty = true
 }
 
@@ -354,21 +352,34 @@ func (m *movingRuntime) diagnostics() *MovingDiagnostics {
 	return &MovingDiagnostics{MovingConfig: movingIdentity(m.request), PhysicalBins: m.request.OpinionBins, NativeSupports: len(s.Mass), ActiveOpinionKernel: kernel, NormalQuadratureUsed: normalize(m.request.Dynamics.Type) == "hk", Initialization: m.initialization, InitialCompressionLedger: initial, LastStepLedger: exportMovingLedger(s.LastLedger), MaxNodeFirstResidual: s.MaxNodeFirstResidual * m.scale, MaxNodeSecondResidual: s.MaxNodeSecondResidual * m.scale * m.scale, ProbabilityUnderflows: s.ProbabilityUnderflows, WeightedProductUnderflows: s.WeightedProductUnderflows, ScaledWeightUnderflows: s.ScaledWeightUnderflows, ZeroNodeMassColumnsMerged: s.ZeroNodeMassColumnsMerged, ObservationReference: "fixed physical B-cell uniform reference; exact actual-support pair distances", Projection: "physical-cell mass pushforward; read-only; never fed back"}
 }
 
-func (m *movingRuntime) project(edge []float64) ([]float64, []float64) {
+// projectInto preserves native source order and writes only requested physical
+// cell observations. Callers choose owned exports or retained scratch arrays.
+func (m *movingRuntime) projectInto(rho, projectedEdge, edge []float64) {
+	if rho == nil && projectedEdge == nil {
+		return
+	}
 	b, n := m.request.OpinionBins, len(m.solver.Mass)
-	rho, e := make([]float64, b), make([]float64, b*b)
-	indices := make([]int, n)
+	clear(rho)
+	clear(projectedEdge)
+	if cap(m.projectionIndices) < n {
+		m.projectionIndices = make([]int, n)
+	}
+	indices := m.projectionIndices[:n]
 	for i, x := range m.solver.X {
 		j := m.solver.BinForPosition(x)
 		indices[i] = j
-		rho[j] += m.solver.Mass[i]
+		if rho != nil {
+			rho[j] += m.solver.Mass[i]
+		}
+	}
+	if projectedEdge == nil {
+		return
 	}
 	for i := 0; i < n; i++ {
 		for j, v := range edge[i*n : (i+1)*n] {
-			e[indices[i]*b+indices[j]] += v
+			projectedEdge[indices[i]*b+indices[j]] += v
 		}
 	}
-	return rho, e
 }
 
 func runMoving(r RunRequest, interval int, progress protocol.ProgressFunc) (Result, error) {
