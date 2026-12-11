@@ -38,9 +38,11 @@ class KineticRegressionComparisonTest(unittest.TestCase):
         self.assertTrue(self.compare(positive, encode_array([0.0, 0.2], 1, 2)).errors)
         nan = encode_array([float("nan")], 1)
         self.assertTrue(self.compare(nan, nan, "$.rho").errors)
-        allowed = self.compare(nan, nan, "$.snapshots.edge_potential")
-        self.assertFalse(allowed.errors)
-        self.assertEqual(allowed.permitted_nan_elements, 1)
+        for field in ("edge_potential", "final_edge_potential", "native_edge_potential", "final_native_edge_potential"):
+            allowed = self.compare(nan, nan, f"$.snapshots.{field}")
+            self.assertFalse(allowed.errors)
+            self.assertEqual(allowed.permitted_nan_elements, 1)
+        self.assertTrue(self.compare(nan, nan, "$.snapshots.native_rho").errors)
         infinity = encode_array([float("inf")], 1)
         self.assertTrue(self.compare(infinity, infinity, "$.edge_potential").errors)
 
