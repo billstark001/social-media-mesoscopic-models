@@ -45,7 +45,13 @@ type Outcome struct {
 	HomophilyPass    FirstPassage
 }
 
+type observationWorkspace struct {
+	mass, density, zero, far, worst, integrand []float64
+	active                                     []int
+}
+
 type Plan struct {
+	work             observationWorkspace
 	config           Config
 	axis             []float64
 	concordance      []float64
@@ -112,12 +118,16 @@ func (plan *Plan) prepareDistances() {
 	for index := range uniformPair {
 		uniformPair[index] = 1 / float64(size*size)
 	}
-	randomMass := plan.distanceMass(uniformPair)
+	plan.prepareWorkspace()
+	randomMass := make([]float64, len(plan.distances))
+	plan.distanceMassInto(randomMass, uniformPair)
 	randomBandwidth := bandwidth(plan.distances, randomMass, plan.config.ObjectiveEffectiveSamples, plan.config.MinimumBandwidth)
-	plan.randomPDF = mixturePDF(plan.distanceAxis, plan.distances, randomMass, randomBandwidth)
+	plan.randomPDF = make([]float64, len(plan.distanceAxis))
+	plan.work.active = mixturePDFInto(plan.randomPDF, plan.distanceAxis, plan.distances, randomMass, randomBandwidth, plan.work.active)
 	if plan.needSubjective {
-		plan.subjectiveWorst = normalPDF(plan.distanceAxis, 0, plan.config.MinimumBandwidth)
-		plan.subjectiveScale = jsDistance(plan.subjectiveWorst, plan.randomPDF, plan.distanceAxis)
+		plan.subjectiveWorst = make([]float64, len(plan.distanceAxis))
+		normalPDFInto(plan.subjectiveWorst, plan.distanceAxis, 0, plan.config.MinimumBandwidth)
+		plan.subjectiveScale = jsDistance(plan.work.integrand, plan.subjectiveWorst, plan.randomPDF, plan.distanceAxis)
 	}
 }
 
@@ -240,8 +250,7 @@ func trapezoid(values, axis []float64) float64 {
 	return total
 }
 
-func jsDistance(left, right, axis []float64) float64 {
-	integrand := make([]float64, len(axis))
+func jsDistance(integrand, left, right, axis []float64) float64 {
 	for index := range integrand {
 		p := math.Max(left[index], 1e-13)
 		q := math.Max(right[index], 1e-13)
@@ -263,30 +272,58 @@ func bandwidth(distances, weights []float64, effectiveSamples int, minimum float
 	return math.Max(minimum, math.Sqrt(math.Max(variance, 0))*math.Pow(float64(effectiveSamples), -0.2))
 }
 
-func normalPDF(axis []float64, location, standardDeviation float64) []float64 {
-	result := make([]float64, len(axis))
+func normalPDFInto(result, axis []float64, location, standardDeviation float64) {
 	coefficient := 1 / (standardDeviation * math.Sqrt(2*math.Pi))
 	for index, value := range axis {
 		z := (value - location) / standardDeviation
 		result[index] = coefficient * math.Exp(-0.5*z*z)
 	}
-	return result
 }
 
-func mixturePDF(axis, locations, weights []float64, bandwidth float64) []float64 {
-	result := make([]float64, len(axis))
+func mixturePDFInto(result, axis, locations, weights []float64, bandwidth float64, active []int) []int {
+	clear(result)
+	active = active[:0]
 	coefficient := 1 / (bandwidth * math.Sqrt(2*math.Pi))
+	if len(axis) == 0 {
+		return active
+	}
+	// Omitting a zero term must also preserve the original scientific output
+	// for nonfinite arithmetic (for example 0*Inf at an extreme bandwidth).
+	// Nonzero components always retain their original summation order.
+	finiteZero := bandwidth > 0 && !math.IsInf(bandwidth, 0) && !math.IsInf(coefficient, 0) && !math.IsNaN(coefficient)
+	for _, x := range axis {
+		if math.IsNaN(x) {
+			finiteZero = false
+			break
+		}
+	}
+	for component, location := range locations {
+		if weights[component] != 0 || !finiteZero || math.IsInf(location, 0) || math.IsNaN(location) {
+			active = append(active, component)
+		}
+	}
+	// Dense mixtures retain contiguous component traversal. The index list is
+	// useful only when it removes work; it need not slow the dense fixed grid.
+	if len(active) == len(locations) {
+		for index, value := range axis {
+			for component, location := range locations {
+				z := (value - location) / bandwidth
+				result[index] += weights[component] * coefficient * math.Exp(-0.5*z*z)
+			}
+		}
+		return active
+	}
 	for index, value := range axis {
-		for component, location := range locations {
-			z := (value - location) / bandwidth
+		for _, component := range active {
+			z := (value - locations[component]) / bandwidth
 			result[index] += weights[component] * coefficient * math.Exp(-0.5*z*z)
 		}
 	}
-	return result
+	return active
 }
 
-func (plan *Plan) distanceMass(pair []float64) []float64 {
-	result := make([]float64, len(plan.axis))
+func (plan *Plan) distanceMassInto(result, pair []float64) {
+	clear(result)
 	total := 0.0
 	for index, value := range pair {
 		result[plan.distanceBins[index]] += value
@@ -297,12 +334,13 @@ func (plan *Plan) distanceMass(pair []float64) []float64 {
 			result[index] /= total
 		}
 	}
-	return result
 }
 
 func (plan *Plan) calculatePolarization(rho []float64) float64 {
+	plan.prepareWorkspace()
 	size := len(rho)
-	mass := make([]float64, len(plan.axis))
+	mass := plan.work.mass
+	clear(mass)
 	total := 0.0
 	for left := 0; left < size; left++ {
 		for right := 0; right < size; right++ {
@@ -316,8 +354,8 @@ func (plan *Plan) calculatePolarization(rho []float64) float64 {
 			mass[index] /= total
 		}
 	}
-	density := mixturePDF(plan.distanceAxis, plan.distances, mass,
-		bandwidth(plan.distances, mass, plan.config.ObjectiveEffectiveSamples, plan.config.MinimumBandwidth))
+	density := plan.work.density
+	plan.work.active = mixturePDFInto(density, plan.distanceAxis, plan.distances, mass, bandwidth(plan.distances, mass, plan.config.ObjectiveEffectiveSamples, plan.config.MinimumBandwidth), plan.work.active)
 	polarizedMass, weightedDistance := 0.0, 0.0
 	for index, distance := range plan.distances {
 		if distance >= plan.config.Tolerance {
@@ -331,22 +369,24 @@ func (plan *Plan) calculatePolarization(rho []float64) float64 {
 	}
 	worstBandwidth := math.Max(plan.config.MinimumBandwidth,
 		0.5*clusterDistance*math.Pow(float64(plan.config.ObjectiveEffectiveSamples), -0.2))
-	zero := normalPDF(plan.distanceAxis, 0, worstBandwidth)
-	far := normalPDF(plan.distanceAxis, clusterDistance, worstBandwidth)
-	worst := make([]float64, len(zero))
+	zero, far, worst := plan.work.zero, plan.work.far, plan.work.worst
+	normalPDFInto(zero, plan.distanceAxis, 0, worstBandwidth)
+	normalPDFInto(far, plan.distanceAxis, clusterDistance, worstBandwidth)
 	for index := range worst {
 		worst[index] = 0.5 * (zero[index] + far[index])
 	}
-	scale := jsDistance(worst, plan.randomPDF, plan.distanceAxis)
-	return math.Min(math.Max(1-jsDistance(density, worst, plan.distanceAxis)/math.Max(scale, 1e-15), 0), 1)
+	scale := jsDistance(plan.work.integrand, worst, plan.randomPDF, plan.distanceAxis)
+	return math.Min(math.Max(1-jsDistance(plan.work.integrand, density, worst, plan.distanceAxis)/math.Max(scale, 1e-15), 0), 1)
 }
 
 func (plan *Plan) calculateSubjective(edge []float64) float64 {
-	mass := plan.distanceMass(edge)
+	plan.prepareWorkspace()
+	mass := plan.work.mass
+	plan.distanceMassInto(mass, edge)
 	effectiveSamples := max(plan.config.Population*plan.config.OutDegree, 1)
-	density := mixturePDF(plan.distanceAxis, plan.distances, mass,
-		bandwidth(plan.distances, mass, effectiveSamples, plan.config.MinimumBandwidth))
-	return math.Min(math.Max(1-jsDistance(density, plan.subjectiveWorst, plan.distanceAxis)/math.Max(plan.subjectiveScale, 1e-15), 0), 1)
+	density := plan.work.density
+	plan.work.active = mixturePDFInto(density, plan.distanceAxis, plan.distances, mass, bandwidth(plan.distances, mass, effectiveSamples, plan.config.MinimumBandwidth), plan.work.active)
+	return math.Min(math.Max(1-jsDistance(plan.work.integrand, density, plan.subjectiveWorst, plan.distanceAxis)/math.Max(plan.subjectiveScale, 1e-15), 0), 1)
 }
 
 func (plan *Plan) calculateHomophily(edge []float64) (float64, float64) {
@@ -366,4 +406,19 @@ func (plan *Plan) calculateHomophily(edge []float64) (float64, float64) {
 		normalized = math.Max(0, (raw-baseline)/(1-baseline))
 	}
 	return math.Min(normalized, 1), raw
+}
+
+// Scratch belongs to one Plan and never escapes into Outcome histories.
+func (plan *Plan) prepareWorkspace() {
+	resize := func(values []float64, size int) []float64 {
+		if cap(values) < size {
+			return make([]float64, size)
+		}
+		return values[:size]
+	}
+	w := &plan.work
+	w.mass = resize(w.mass, len(plan.distances))
+	for _, values := range []*[]float64{&w.density, &w.zero, &w.far, &w.worst, &w.integrand} {
+		*values = resize(*values, len(plan.distanceAxis))
+	}
 }

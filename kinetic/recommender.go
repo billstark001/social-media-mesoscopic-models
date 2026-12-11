@@ -12,7 +12,7 @@ func planRecommender(request RunRequest) recommenderPlan {
 	case "random":
 		return randomRecommendations
 	case "opinion_random":
-		return opinionRecommendations
+		return cachedOpinionRecommendations()
 	case "structure_random_l0":
 		return structureL0Recommendations
 	case "structure_random_l1":
@@ -42,22 +42,6 @@ func blendRecommendationRows(weighted, random []float64, ratio float64, size int
 			row[target] = (1-ratio)*row[target] + ratio*random[source*size+target]
 		}
 	}
-}
-
-func opinionRecommendations(current *state, _ []float64, _ []float64) []float64 {
-	size := current.request.OpinionBins
-	random := randomKernel(current.Rho, size)
-	result := make([]float64, size*size)
-	tolerance := current.request.Recommender.OpinionTolerance
-	steepness := current.request.Recommender.Steepness
-	for source, x := range current.grid.Axis {
-		for target, y := range current.grid.Axis {
-			score := math.Max(1-math.Abs(y-x)/tolerance, 0)
-			result[source*size+target] = math.Pow(score, steepness) * current.Rho[target]
-		}
-	}
-	blendRecommendationRows(result, random, current.request.Recommender.RandomRatio, size)
-	return result
 }
 
 func structureL0Recommendations(current *state, neighbors, _ []float64) []float64 {
@@ -115,4 +99,47 @@ func structureL1Recommendations(current *state, _ []float64, structuralScore []f
 	}
 	blendRecommendationRows(result, random, current.request.Recommender.RandomRatio, size)
 	return result
+}
+
+// cachedOpinionRecommendations caches only immutable geometry. Exact key
+// checks also preserve the old behavior if a test reuses the plan with a
+// different fixed grid or recommendation parameters. Per-state multiplication
+// and all normalization operations retain the original target order.
+func cachedOpinionRecommendations() recommenderPlan {
+	var geometry, cachedAxis []float64
+	var cachedTolerance, cachedSteepness float64
+	return func(current *state, _ []float64, _ []float64) []float64 {
+		size := current.request.OpinionBins
+		random := randomKernel(current.Rho, size)
+		result := make([]float64, size*size)
+		tolerance := current.request.Recommender.OpinionTolerance
+		steepness := current.request.Recommender.Steepness
+		same := len(geometry) == size*size && len(cachedAxis) == len(current.grid.Axis) && math.Float64bits(tolerance) == math.Float64bits(cachedTolerance) && math.Float64bits(steepness) == math.Float64bits(cachedSteepness)
+		if same {
+			for i, x := range current.grid.Axis {
+				if math.Float64bits(x) != math.Float64bits(cachedAxis[i]) {
+					same = false
+					break
+				}
+			}
+		}
+		if !same {
+			geometry = make([]float64, size*size)
+			for source, x := range current.grid.Axis {
+				for target, y := range current.grid.Axis {
+					score := math.Max(1-math.Abs(y-x)/tolerance, 0)
+					geometry[source*size+target] = math.Pow(score, steepness)
+				}
+			}
+			cachedAxis = append(cachedAxis[:0], current.grid.Axis...)
+			cachedTolerance, cachedSteepness = tolerance, steepness
+		}
+		for source := 0; source < size; source++ {
+			for target := 0; target < size; target++ {
+				result[source*size+target] = geometry[source*size+target] * current.Rho[target]
+			}
+		}
+		blendRecommendationRows(result, random, current.request.Recommender.RandomRatio, size)
+		return result
+	}
 }

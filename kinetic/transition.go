@@ -61,31 +61,43 @@ func hkReferenceTransition(
 		recommendationPMF[source] = numerics.BinomialPMF(current.request.RecommendationCount, values.Recommendations.ConcordantMass[source])
 	}
 	alpha := current.request.Dt * current.request.Dynamics.Influence
-	for source, opinion := range current.grid.Axis {
-		row := result[source*size : (source+1)*size]
-		neighborMean := values.Neighbors.MeanDisplacement[source]
-		recommendationMean := values.Recommendations.MeanDisplacement[source]
-		neighborVariance := math.Max(values.Neighbors.SecondDisplacement[source]-neighborMean*neighborMean, 0)
-		recommendationVariance := math.Max(values.Recommendations.SecondDisplacement[source]-recommendationMean*recommendationMean, 0)
-		for neighborCount, neighborProbability := range degreePMF[source] {
-			for recommendationCount, recommendationProbability := range recommendationPMF[source] {
-				probability := neighborProbability * recommendationProbability
-				totalCount := neighborCount + recommendationCount
-				if totalCount == 0 {
-					numerics.DepositUniformLinear(row, current.grid.Axis, opinion, probability)
+	numerics.ForRanges(len(current.grid.Axis), 4, func(first, last int) {
+		for source := first; source < last; source++ {
+			opinion := current.grid.Axis[source]
+			row := result[source*size : (source+1)*size]
+			neighborMean := values.Neighbors.MeanDisplacement[source]
+			recommendationMean := values.Recommendations.MeanDisplacement[source]
+			neighborVariance := math.Max(values.Neighbors.SecondDisplacement[source]-neighborMean*neighborMean, 0)
+			recommendationVariance := math.Max(values.Recommendations.SecondDisplacement[source]-recommendationMean*recommendationMean, 0)
+			for neighborCount, neighborProbability := range degreePMF[source] {
+				if neighborProbability == 0 {
 					continue
 				}
-				count := float64(totalCount)
-				meanDisplacement := (float64(neighborCount)*neighborMean + float64(recommendationCount)*recommendationMean) / count
-				variance := (float64(neighborCount)*neighborVariance + float64(recommendationCount)*recommendationVariance) / (count * count)
-				depositNormal(
-					row, current.grid.Axis, quadrature,
-					opinion+alpha*meanDisplacement, alpha*alpha*variance, probability,
-				)
+				for recommendationCount, recommendationProbability := range recommendationPMF[source] {
+					if recommendationProbability == 0 {
+						continue
+					}
+					probability := neighborProbability * recommendationProbability
+					if probability == 0 {
+						continue
+					}
+					totalCount := neighborCount + recommendationCount
+					if totalCount == 0 {
+						numerics.DepositUniformLinear(row, current.grid.Axis, opinion, probability)
+						continue
+					}
+					count := float64(totalCount)
+					meanDisplacement := (float64(neighborCount)*neighborMean + float64(recommendationCount)*recommendationMean) / count
+					variance := (float64(neighborCount)*neighborVariance + float64(recommendationCount)*recommendationVariance) / (count * count)
+					depositNormal(
+						row, current.grid.Axis, quadrature,
+						opinion+alpha*meanDisplacement, alpha*alpha*variance, probability,
+					)
+				}
 			}
+			numerics.NormalizeInPlace(row, nil)
 		}
-		numerics.NormalizeInPlace(row, nil)
-	}
+	})
 	return result
 }
 
@@ -123,32 +135,34 @@ func deffuantReferenceTransition(
 ) []float64 {
 	size := current.request.OpinionBins
 	result := make([]float64, size*size)
-	for source := 0; source < size; source++ {
-		neighborPMF := numerics.BinomialPMF(current.request.OutDegree, values.Neighbors.ConcordantMass[source])
-		recommendationPMF := numerics.BinomialPMF(current.request.RecommendationCount, values.Recommendations.ConcordantMass[source])
-		stay, neighborCoefficient, recommendationCoefficient := 0.0, 0.0, 0.0
-		for neighborCount, neighborProbability := range neighborPMF {
-			for recommendationCount, recommendationProbability := range recommendationPMF {
-				probability := neighborProbability * recommendationProbability
-				totalCount := neighborCount + recommendationCount
-				if totalCount == 0 {
-					stay += probability
-					continue
+	numerics.ForRanges(size, 4, func(first, last int) {
+		for source := first; source < last; source++ {
+			neighborPMF := numerics.BinomialPMF(current.request.OutDegree, values.Neighbors.ConcordantMass[source])
+			recommendationPMF := numerics.BinomialPMF(current.request.RecommendationCount, values.Recommendations.ConcordantMass[source])
+			stay, neighborCoefficient, recommendationCoefficient := 0.0, 0.0, 0.0
+			for neighborCount, neighborProbability := range neighborPMF {
+				for recommendationCount, recommendationProbability := range recommendationPMF {
+					probability := neighborProbability * recommendationProbability
+					totalCount := neighborCount + recommendationCount
+					if totalCount == 0 {
+						stay += probability
+						continue
+					}
+					neighborCoefficient += probability * float64(neighborCount) / float64(totalCount)
+					recommendationCoefficient += probability * float64(recommendationCount) / float64(totalCount)
 				}
-				neighborCoefficient += probability * float64(neighborCount) / float64(totalCount)
-				recommendationCoefficient += probability * float64(recommendationCount) / float64(totalCount)
 			}
+			row := result[source*size : (source+1)*size]
+			numerics.DepositUniformLinear(row, current.grid.Axis, current.grid.Axis[source], stay)
+			addDeffuantChannel(
+				row, current, values.Neighbors, source, neighborCoefficient, quadrature,
+			)
+			addDeffuantChannel(
+				row, current, values.Recommendations, source,
+				recommendationCoefficient, quadrature,
+			)
+			numerics.NormalizeInPlace(row, nil)
 		}
-		row := result[source*size : (source+1)*size]
-		numerics.DepositUniformLinear(row, current.grid.Axis, current.grid.Axis[source], stay)
-		addDeffuantChannel(
-			row, current, values.Neighbors, source, neighborCoefficient, quadrature,
-		)
-		addDeffuantChannel(
-			row, current, values.Recommendations, source,
-			recommendationCoefficient, quadrature,
-		)
-		numerics.NormalizeInPlace(row, nil)
-	}
+	})
 	return result
 }
