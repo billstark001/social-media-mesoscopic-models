@@ -6,7 +6,7 @@ Go runtimes for mesoscopic reductions of the social-media opinion model:
 - `smp-kinetic`: deterministic measure or strong-form Fokker--Planck evolution with online density observables and no full-trajectory output;
 - `smp-transfer`: paired deterministic/stochastic `naive` and `base` finite-exposure experiments with explicit initial and continuation seeds.
 
-The implementation is deliberately split into ordinary Go packages (there is no `internal` tree):
+The implementation is split into public Go packages and an internal stopping controller:
 
 - `config`: strict, explicit request schema and validation;
 - `numerics`: probability utilities, canonical sparse/dense transport, batched contractions, and reusable tridiagonal factorizations;
@@ -16,6 +16,7 @@ The implementation is deliberately split into ordinary Go packages (there is no 
 - `paired`: paired terminal experiments, path provenance, and selected state snapshots;
 - `kinetic`: nonlocal measure and finite-volume Fokker--Planck dynamics;
 - `kinetic/statistics`: requested-only online density observables;
+- `internal/stopcontrol`: stopping decisions over representation-specific measured rates;
 - `protocol`: recoverable JSONL batch transport;
 - `command`: the shared run/batch command adapter;
 - `cmd/smp-lifted`, `cmd/smp-kinetic`, and `cmd/smp-transfer`: thin executable adapters.
