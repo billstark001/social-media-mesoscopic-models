@@ -1,61 +1,38 @@
 package movingmoment
 
-// This file is copied only into isolated probe builds. Neither frozen solver
-// source tree is edited. Hex strings preserve negative zero and NaN payloads.
 import (
-	"encoding/json"
 	"fmt"
 	"math"
 	"strings"
 	"testing"
 )
 
-type fastValidationRecord struct {
-	Name, Error, MaxDegreeBits, MaxMassBits string
-	XBits, MassBits, EdgeBits               []string
-}
-
-type fastTransitionRecord struct {
-	Name, Error                             string
-	XBits, MassBits, EdgeBits, DenseBits    []string
-	FirstBits, SecondBits                   []string
-	MaxNormBits, MaxDegreeBits, MaxMassBits string
-	Rows                                    any
-	Ledger                                  Ledger
-}
-
-func fastHex(x float64) string { return fmt.Sprintf("%016x", math.Float64bits(x)) }
-func fastHexes(x []float64) []string {
-	out := make([]string, len(x))
-	for i, v := range x {
-		out[i] = fastHex(v)
-	}
-	return out
-}
-func fastError(err error) string {
-	if err != nil {
-		return err.Error()
-	}
-	return ""
-}
-
-func fastValidationState() *Solver {
+func validationState() *Solver {
 	s := &Solver{Config: Config{Degree: 15, DomainMin: -1, DomainMax: 1}, X: []float64{-.6, -.2, .2, .6}, Mass: []float64{.5, .5, 0, 0}, Edge: make([]float64, 16), MaxDegreeResidual: math.Copysign(0, -1), MaxMassResidual: math.Copysign(0, -1)}
 	s.Edge[0], s.Edge[5] = 7.5, 7.5
 	return s
 }
 
-func TestNewFastIndependentProbe(t *testing.T) {
-	validators := []fastValidationRecord{}
+func TestValidationErrorOrderAndReadOnlyState(t *testing.T) {
 	check := func(name, wantPrefix string, mutate func(*Solver)) {
-		s := fastValidationState()
+		s := validationState()
 		mutate(s)
+		x, mass, edge := append([]float64(nil), s.X...), append([]float64(nil), s.Mass...), append([]float64(nil), s.Edge...)
 		err := s.Validate()
-		message := fastError(err)
+		message := ""
+		if err != nil {
+			message = err.Error()
+		}
 		if wantPrefix == "" && err != nil || wantPrefix != "" && !strings.HasPrefix(message, wantPrefix) {
 			t.Fatalf("%s unexpected error %q, expected prefix %q", name, message, wantPrefix)
 		}
-		validators = append(validators, fastValidationRecord{name, message, fastHex(s.MaxDegreeResidual), fastHex(s.MaxMassResidual), fastHexes(s.X), fastHexes(s.Mass), fastHexes(s.Edge)})
+		for field, pair := range map[string][2][]float64{"positions": {x, s.X}, "mass": {mass, s.Mass}, "edge": {edge, s.Edge}} {
+			for i, before := range pair[0] {
+				if math.Float64bits(before) != math.Float64bits(pair[1][i]) {
+					t.Fatalf("%s: validation mutated %s[%d]", name, field, i)
+				}
+			}
+		}
 	}
 	noop := func(*Solver) {}
 	check("valid_signed_zero", "", func(s *Solver) {
@@ -86,13 +63,25 @@ func TestNewFastIndependentProbe(t *testing.T) {
 	check("all_zero_mass_global_error", "node mass 0", func(s *Solver) { clear(s.Mass); clear(s.Edge) })
 	check("negative_later_mass", "invalid node 1", func(s *Solver) { s.Mass[1] = -.5 })
 	check("unchanged_valid_control", "", noop)
+}
 
-	transitions := []fastTransitionRecord{}
+func TestDegenerateTransportKeepsStochasticRows(t *testing.T) {
 	capture := func(name string, s *Solver, err error) {
 		if s.LastTransition == nil {
 			t.Fatalf("%s produced no transition: %v", name, err)
 		}
-		transitions = append(transitions, fastTransitionRecord{Name: name, Error: fastError(err), XBits: fastHexes(s.X), MassBits: fastHexes(s.Mass), EdgeBits: fastHexes(s.Edge), DenseBits: fastHexes(s.LastTransition.Dense), FirstBits: fastHexes(s.LastLedger.SourceProjectedFirst), SecondBits: fastHexes(s.LastLedger.SourceProjectedSecond), MaxNormBits: fastHex(s.LastLedger.MaxProbabilityNormalization), MaxDegreeBits: fastHex(s.MaxDegreeResidual), MaxMassBits: fastHex(s.MaxMassResidual), Rows: s.LastTransition.Rows, Ledger: s.LastLedger})
+		for i, row := range s.LastTransition.Rows {
+			total := 0.0
+			for _, entry := range row {
+				if entry.Weight < 0 || math.IsNaN(entry.Weight) || math.IsInf(entry.Weight, 0) {
+					t.Fatalf("%s: invalid transition weight in row %d", name, i)
+				}
+				total += entry.Weight
+			}
+			if math.Abs(total-1) > 1e-12 {
+				t.Fatalf("%s: row %d sums to %g", name, i, total)
+			}
+		}
 	}
 	for _, negativeZeroMass := range []bool{false, true} {
 		m0 := 0.
@@ -137,12 +126,4 @@ func TestNewFastIndependentProbe(t *testing.T) {
 	}
 	err = s.StepAffine(0, math.Copysign(0, -1), 0)
 	capture("active_coalescence_and_inactive_identity", s, err)
-	payload, err := json.Marshal(struct {
-		Validation  []fastValidationRecord
-		Transitions []fastTransitionRecord
-	}{validators, transitions})
-	if err != nil {
-		t.Fatal(err)
-	}
-	fmt.Println("PROBE_JSON " + string(payload))
 }
