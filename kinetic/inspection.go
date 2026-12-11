@@ -10,6 +10,9 @@ import (
 )
 
 type InspectionFrame struct {
+	Positions       []float64  `json:"positions,omitempty"`
+	ProjectedRho    []float64  `json:"projected_rho,omitempty"`
+	ProjectedEdge   []float64  `json:"projected_edge,omitempty"`
 	Step            int        `json:"step"`
 	Time            float64    `json:"time"`
 	NodeEnergy      float64    `json:"node_energy"`
@@ -103,6 +106,9 @@ type TraceOptions struct {
 // fixed-degree projected state. For F-P, PhysicalStep fixes the second-moment
 // coefficient while request.Dt is the numerical step. Measure requires equality.
 func NewTraceSession(r RunRequest, options TraceOptions) (*TraceSession, error) {
+	if normalize(r.Dynamics.OpinionMethod) == "measure_moving" {
+		return newMovingTraceSession(r, options)
+	}
 	var rho, edge []float64
 	if options.InitialState != nil {
 		var err error
@@ -266,6 +272,7 @@ func NewTraceSession(r RunRequest, options TraceOptions) (*TraceSession, error) 
 }
 
 type FrozenFields struct {
+	NextPositions        []float64 `json:"next_positions,omitempty"`
 	Axis                 []float64 `json:"axis"`
 	NeighborKernel       []float64 `json:"neighbor_kernel"`
 	RecommendationKernel []float64 `json:"recommendation_kernel"`
@@ -281,6 +288,9 @@ type FrozenFields struct {
 // InspectFrozenState exposes the actual exposure closure, moments and deposited
 // nonlocal transition at a frozen state without advancing or consuming an RNG.
 func InspectFrozenState(r RunRequest, projection *protocol.NodeEdgeProjection) (FrozenFields, error) {
+	if normalize(r.Dynamics.OpinionMethod) == "measure_moving" {
+		return inspectMovingState(r, projection)
+	}
 	var rho, edge []float64
 	if projection != nil {
 		var err error
@@ -308,7 +318,10 @@ func InspectFrozenState(r RunRequest, projection *protocol.NodeEdgeProjection) (
 	for i := range h {
 		h[i] = (1 - math.Pow(v.Neighbors.ConcordantMass[i], float64(r.OutDegree))) * (1 - math.Pow(1-v.Recommendations.ConcordantMass[i], float64(r.RecommendationCount)))
 	}
-	return FrozenFields{s.grid.Axis, v.Neighbors.Kernel, v.Recommendations.Kernel, s.grid.Concordance, hk.Mean, hk.Second, d.Second, v.RewiringFlux, trans, h}, nil
+	return FrozenFields{Axis: s.grid.Axis, NeighborKernel: v.Neighbors.Kernel,
+		RecommendationKernel: v.Recommendations.Kernel, Concordance: s.grid.Concordance,
+		Mean: hk.Mean, HKSecond: hk.Second, DeffuantSecond: d.Second,
+		RewiringFlux: v.RewiringFlux, Transition: trans, Eligibility: h}, nil
 }
 
 // TraceSession uses the same cursor implementation as lifted trajectories. Its

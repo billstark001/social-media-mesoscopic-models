@@ -27,10 +27,13 @@ type RecommenderConfig struct {
 }
 
 type InitialConfig struct {
-	Type          string                `json:"type"`
-	OpinionMin    float64               `json:"opinion_min"`
-	OpinionMax    float64               `json:"opinion_max"`
-	Probabilities protocol.EncodedArray `json:"probabilities"`
+	Type          string                 `json:"type"`
+	OpinionMin    float64                `json:"opinion_min"`
+	OpinionMax    float64                `json:"opinion_max"`
+	Probabilities protocol.EncodedArray  `json:"probabilities"`
+	Positions     *protocol.EncodedArray `json:"positions,omitempty"`
+	Masses        *protocol.EncodedArray `json:"masses,omitempty"`
+	Edge          *protocol.EncodedArray `json:"edge,omitempty"`
 }
 
 type ResolutionConfig struct {
@@ -92,7 +95,16 @@ type SnapshotsConfig struct {
 // when an observable is disabled or the uniform initial law ignores its
 // encoded probability payload. EndpointComplement is optional for existing
 // requests and defaults to including the terminal term.
+// MovingConfig identifies the scientific representation independently of performance.
+type MovingConfig struct {
+	RepresentationVersion string `json:"representation_version"`
+	SupportsPerBin        int    `json:"supports_per_bin"`
+	HKClosure             string `json:"hk_closure"`
+	StructureMode         string `json:"structure_mode"`
+}
+
 type RunRequest struct {
+	Moving              *MovingConfig     `json:"moving,omitempty"`
 	RequestID           string            `json:"request_id"`
 	Population          int               `json:"population"`
 	OpinionBins         int               `json:"opinion_bins"`
@@ -259,10 +271,10 @@ func (request RunRequest) Validate() error {
 	if !oneOf(request.Dynamics.Type, "hk", "deffuant") {
 		return fmt.Errorf("unsupported dynamics %q", request.Dynamics.Type)
 	}
-	if !oneOf(request.Dynamics.OpinionMethod, "measure", "fokker_planck") {
+	if !oneOf(request.Dynamics.OpinionMethod, "measure", "measure_moving", "fokker_planck") {
 		return fmt.Errorf("unsupported opinion_method %q", request.Dynamics.OpinionMethod)
 	}
-	if !oneOf(request.ConfidenceMode, "center", "cell_average") {
+	if !oneOf(request.ConfidenceMode, "center", "cell_average", "actual_support") {
 		return fmt.Errorf("unsupported confidence_mode %q", request.ConfidenceMode)
 	}
 	if !oneOf(request.Recommender.Type, "random", "opinion_random", "structure_random_l0", "structure_random_l1") {
@@ -304,6 +316,9 @@ func (request RunRequest) Validate() error {
 	if err := numerics.CheckUnit("homophily_threshold", request.Observables.HomophilyThreshold); err != nil {
 		return err
 	}
+	if err := request.validateMoving(); err != nil {
+		return err
+	}
 	snapshotSteps, err := request.snapshotSteps()
 	if err != nil {
 		return err
@@ -319,6 +334,16 @@ func (request RunRequest) Validate() error {
 	case "uniform":
 		if len(shape) != 1 || shape[0] != 0 || len(values) != 0 {
 			return errors.New("uniform initial probabilities must have shape 0")
+		}
+	case "atoms":
+		if normalize(request.Dynamics.OpinionMethod) != "measure_moving" {
+			return errors.New("atoms initial state requires measure_moving")
+		}
+		if len(shape) != 1 || shape[0] != 0 || len(values) != 0 {
+			return errors.New("atoms initial probabilities must have shape 0")
+		}
+		if _, _, _, err := decodeInitialAtoms(request); err != nil {
+			return err
 		}
 	case "categorical":
 		if len(shape) != 1 || shape[0] != request.OpinionBins {
@@ -341,6 +366,9 @@ func (request RunRequest) Validate() error {
 }
 
 func (request RunRequest) validateWorkingSet(snapshotCount int) error {
+	if normalize(request.Dynamics.OpinionMethod) == "measure_moving" {
+		return request.validateMovingWorkingSet(snapshotCount, 0, false)
+	}
 	size := request.OpinionBins
 	square, err := numerics.CheckedProduct("kinetic opinion matrix", size, size)
 	if err != nil {

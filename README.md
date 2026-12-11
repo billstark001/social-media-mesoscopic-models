@@ -6,7 +6,7 @@ Go runtimes for mesoscopic reductions of the social-media opinion model:
 - `smp-kinetic`: deterministic measure or strong-form Fokker--Planck evolution with online density observables and no full-trajectory output;
 - `smp-transfer`: paired deterministic/stochastic `naive` and `base` finite-exposure experiments with explicit initial and continuation seeds.
 
-The implementation is split into public Go packages and an internal stopping controller:
+The implementation is split into public Go packages and internal numerical components:
 
 - `config`: strict, explicit request schema and validation;
 - `numerics`: probability utilities, canonical sparse/dense transport, batched contractions, and reusable tridiagonal factorizations;
@@ -14,7 +14,8 @@ The implementation is split into public Go packages and an internal stopping con
 - `trajectory`: single-path advancement from an existing lifted state and process RNG, with caller-defined observation and stopping;
 - `ensemble`: lifted path ensembles, absorbing terminal categories, and uncertainty envelopes;
 - `paired`: paired terminal experiments, path provenance, and selected state snapshots;
-- `kinetic`: nonlocal measure and finite-volume Fokker--Planck dynamics;
+- `kinetic`: fixed-grid measure, moving-moment measure and finite-volume Fokker--Planck dynamics;
+- `internal/movingmoment`: positive moving supports and bounded two-support moment compression;
 - `kinetic/statistics`: requested-only online density observables;
 - `internal/stopcontrol`: stopping decisions over representation-specific measured rates;
 - `protocol`: recoverable JSONL batch transport;
@@ -54,6 +55,8 @@ The closure envelope is a finite sensitivity audit over the requested profiles, 
 Terminal categories use the same atomic-measure component functional as the microscopic `smp-batch` runtime and Python analysis. Occupied bins are joined when their gap is at most the dynamics tolerance; every component must also have diameter at most that tolerance before the state is absorbed. Components below `major_cluster_mass` remain in `k_all` but not `k_major`. Comparisons within `terminal_position_resolution` or `terminal_mass_resolution` of a threshold are `grid_ambiguous` and remain censored. The two resolution fields are required request provenance; use `(opinion_max-opinion_min)/opinion_bins` and `1/population` for the standard uniform-bin finite-population protocol. The paper protocol uses `major_cluster_mass=0.02`; older `0.002` artifacts belong to a legacy classifier protocol and are not silently reinterpreted.
 
 ## Extended-HK experiment integration
+
+The explicit `measure_moving` method is documented in [kinetic/MOVING.md](kinetic/MOVING.md). The existing `measure` default is unchanged. Both representations share execution scheduling, stopping decisions, numerical primitives and online statistics while retaining their own probability and compression policies.
 
 This repository owns the public mesoscopic Go solvers and the `smp_meso_bindings` request/launcher package. The theory experiments use the `measure` update through `bin/smp-kinetic`; their Go adapters link the public `kinetic` and `protocol` packages directly.
 
