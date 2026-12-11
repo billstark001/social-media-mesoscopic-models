@@ -104,8 +104,8 @@ func (s *Solver) FieldsForSource(i int) (SourceFields, error) {
 	return f, nil
 }
 
-func binomialPair(k int, accepted, rejected float64) []float64 {
-	probabilities := make([]float64, k+1)
+func fillBinomialPair(probabilities []float64, accepted, rejected float64) {
+	k := len(probabilities) - 1
 	coefficient := 1.
 	for n := 0; n <= k; n++ {
 		probabilities[n] = coefficient * math.Pow(accepted, float64(n)) * math.Pow(rejected, float64(k-n))
@@ -122,7 +122,6 @@ func binomialPair(k int, accepted, rejected float64) []float64 {
 			probabilities[i] /= sum.Value()
 		}
 	}
-	return probabilities
 }
 
 func probabilityAtLeastOne(p float64, k int) float64 {
@@ -159,7 +158,17 @@ func (s *Solver) preparePhysicalPackets() (Ledger, []float64, error) {
 	s.structureReady = false
 	ledger := Ledger{Before: nodeTotals(s.X, s.Mass)}
 	n := len(s.Mass)
-	rewired := append([]float64(nil), s.Edge...)
+	if len(s.rewired) != len(s.Edge) {
+		s.rewired = make([]float64, len(s.Edge))
+	}
+	rewired := s.rewired
+	copy(rewired, s.Edge)
+	if len(s.neighborCounts) != s.Config.Degree+1 {
+		s.neighborCounts = make([]float64, s.Config.Degree+1)
+	}
+	if len(s.recommendationCounts) != s.Config.Recommendations+1 {
+		s.recommendationCounts = make([]float64, s.Config.Recommendations+1)
+	}
 	for j := range s.packets {
 		s.packets[j] = s.packets[j][:0]
 	}
@@ -174,7 +183,9 @@ func (s *Solver) preparePhysicalPackets() (Ledger, []float64, error) {
 			return ledger, nil, err
 		}
 		s.rowPackets = s.rowPackets[:0]
-		pn, pr := binomialPair(s.Config.Degree, fields.PN, fields.DN), binomialPair(s.Config.Recommendations, fields.PR, fields.DR)
+		pn, pr := s.neighborCounts, s.recommendationCounts
+		fillBinomialPair(pn, fields.PN, fields.DN)
+		fillBinomialPair(pr, fields.PR, fields.DR)
 		if s.Config.Dynamics == "deffuant" {
 			stay, neighbor, recommendation := deffuantCoefficients(pn, pr)
 			s.normalPackets(s.X[i], 0, stay)

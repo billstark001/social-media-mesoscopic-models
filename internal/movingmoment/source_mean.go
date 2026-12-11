@@ -16,7 +16,12 @@ import "math"
 // but its common node/edge transition, hence the edge joint law, can change.
 // Neither conditional second moments nor the full edge law are preserved.
 func CompressBinSourceMean(left, right float64, sourceMass []float64, incoming []IncomingAtom) (BinCompression, error) {
-	out, err := CompressBin(left, right, sourceMass, incoming)
+	var workspace compressionWorkspace
+	return compressBinSourceMean(left, right, sourceMass, incoming, &workspace)
+}
+
+func compressBinSourceMean(left, right float64, sourceMass []float64, incoming []IncomingAtom, workspace *compressionWorkspace) (BinCompression, error) {
+	out, err := compressBin(left, right, sourceMass, incoming, false, workspace)
 	if err != nil || out.Positions[0] == out.Positions[1] {
 		return out, err
 	}
@@ -49,8 +54,9 @@ func CompressBinSourceMean(left, right float64, sourceMass []float64, incoming [
 	span := b - a
 	center := out.Mean
 	n := len(sourceMass)
-	input, idealLower, idealUpper := make([]compensatedMomentSum, n), make([]compensatedMomentSum, n), make([]compensatedMomentSum, n)
-	firstFromA, secondFromA := make([]compensatedMomentSum, n), make([]compensatedMomentSum, n)
+	sums := workspace.sourceSums(n)
+	input, idealLower, idealUpper := sums[0], sums[1], sums[2]
+	firstFromA, secondFromA := sums[3], sums[4]
 	for _, r := range incoming {
 		input[r.Source].Add(r.Prob)
 		if r.X >= a && r.X <= b {
@@ -84,7 +90,8 @@ func CompressBinSourceMean(left, right float64, sourceMass []float64, incoming [
 	for _, entry := range out.Entries {
 		originalScaled[entry.Slot].Add(scaledProduct(sourceMass[entry.Source], entry.Prob))
 	}
-	lo, hi := make([]float64, n), make([]float64, n)
+	probabilities := workspace.sourceProbabilities(n)
+	lo, hi := probabilities[0], probabilities[1]
 	var lowerScaled, upperScaled compensatedMomentSum
 	for i := range sourceMass {
 		p, q, r := input[i].Value(), idealLower[i].Value(), idealUpper[i].Value()

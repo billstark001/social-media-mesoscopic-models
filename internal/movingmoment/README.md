@@ -16,3 +16,10 @@ affine kernels exist only in tests. Production node/edge transport and histogram
 Gram execution use the shared numerics package. Stopping decisions use
 internal/stopcontrol, while the moving state metric and energy reductions stay
 with this representation.
+
+Physical stepping reuses private kernel buffers and compression accumulators.
+Incoming scaled records occupy disjoint bin slices of one full-step arena, so
+retaining scratch capacity does not multiply the packet peak by worker count.
+Source accumulators are private to each compression worker. Compression results
+and last-step ledger arrays retain independent ownership, and results are folded
+in ascending bin order regardless of worker scheduling.

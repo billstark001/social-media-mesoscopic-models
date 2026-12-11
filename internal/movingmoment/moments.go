@@ -123,17 +123,19 @@ type scaledIncomingAtom struct {
 // sums of sourceMass*conditionalProb used by the common transport. Scaling
 // changes neither those probabilities nor the source/edge transport rule.
 func CompressBin(left, right float64, sourceMass []float64, incoming []IncomingAtom) (BinCompression, error) {
-	return compressBin(left, right, sourceMass, incoming, false)
+	var workspace compressionWorkspace
+	return compressBin(left, right, sourceMass, incoming, false, &workspace)
 }
 
 // CompressBinHull uses the same positive moment/quantile map as CompressBin,
 // but bounds its new supports by the positive incoming measure's actual hull.
 // It is a distinct numerical representation, not an equivalent optimization.
 func CompressBinHull(left, right float64, sourceMass []float64, incoming []IncomingAtom) (BinCompression, error) {
-	return compressBin(left, right, sourceMass, incoming, true)
+	var workspace compressionWorkspace
+	return compressBin(left, right, sourceMass, incoming, true, &workspace)
 }
 
-func compressBin(left, right float64, sourceMass []float64, incoming []IncomingAtom, incomingHull bool) (BinCompression, error) {
+func compressBin(left, right float64, sourceMass []float64, incoming []IncomingAtom, incomingHull bool, workspace *compressionWorkspace) (BinCompression, error) {
 	var out BinCompression
 	if !(right > left) || math.IsNaN(left) || math.IsNaN(right) || math.IsInf(left, 0) || math.IsInf(right, 0) {
 		return out, fmt.Errorf("invalid compression interval")
@@ -141,7 +143,7 @@ func compressBin(left, right float64, sourceMass []float64, incoming []IncomingA
 	h, center := right-left, left+(right-left)/2
 	eps := math.Nextafter(1, 2) - 1
 	tolX := 64 * eps * math.Max(h, math.Max(math.Abs(left), math.Abs(right)))
-	records := make([]scaledIncomingAtom, len(incoming))
+	records := workspace.incomingRecords(len(incoming))
 	var absoluteMass compensatedMomentSum
 	hasPositiveMass, maxExponent := false, 0
 	var support [2]float64
@@ -257,8 +259,9 @@ func compressBin(left, right float64, sourceMass []float64, incoming []IncomingA
 		}
 	}
 	out.Positions, out.Weights = positions, weights
-	lower, upper := make([]compensatedMomentSum, len(sourceMass)), make([]compensatedMomentSum, len(sourceMass))
-	inputProb, firstResidual, secondResidual := make([]compensatedMomentSum, len(sourceMass)), make([]compensatedMomentSum, len(sourceMass)), make([]compensatedMomentSum, len(sourceMass))
+	sums := workspace.sourceSums(len(sourceMass))
+	lower, upper := sums[0], sums[1]
+	inputProb, firstResidual, secondResidual := sums[2], sums[3], sums[4]
 	slices.SortStableFunc(records, func(a, b scaledIncomingAtom) int {
 		if a.X < b.X {
 			return -1

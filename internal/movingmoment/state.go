@@ -118,6 +118,11 @@ type Solver struct {
 	scratch, edgeNext, massNext                                            []float64
 	transitionDense                                                        []float64
 	LastTransition                                                         *numerics.SparseTransition
+	compressionWorkspaces                                                  []compressionWorkspace
+	compressionRecords                                                     []scaledIncomingAtom
+	compressionOffsets                                                     []int
+	rewired                                                                []float64
+	neighborCounts, recommendationCounts                                   []float64
 }
 
 func NewSolver(cfg Config) (*Solver, error) {

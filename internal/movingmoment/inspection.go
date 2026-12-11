@@ -25,7 +25,9 @@ func (s *Solver) Inspect() (Frozen, error) {
 		}
 		copy(out.Neighbor[i*n:(i+1)*n], s.neighbor)
 		copy(out.Recommendation[i*n:(i+1)*n], s.rec)
-		pn, pr := binomialPair(s.Config.Degree, f.PN, f.DN), binomialPair(s.Config.Recommendations, f.PR, f.DR)
+		pn, pr := make([]float64, s.Config.Degree+1), make([]float64, s.Config.Recommendations+1)
+		fillBinomialPair(pn, f.PN, f.DN)
+		fillBinomialPair(pr, f.PR, f.DR)
 		_, cn, cr := deffuantCoefficients(pn, pr)
 		out.DDSecond[i] = cn*(f.VN+f.MN*f.MN) + cr*(f.VR+f.MR*f.MR)
 		hm := 0.0
@@ -71,6 +73,8 @@ func (s *Solver) Inspect() (Frozen, error) {
 
 // StepObserved uses the production split and permits exact energy-budget
 // accounting at the rewired state before the common endpoint transport.
+// The callback borrows read-only workspace valid only for that call; copy the
+// values before retaining them beyond the callback.
 func (s *Solver) StepObserved(onRewire func([]float64)) error {
 	ledger, rewired, err := s.preparePhysicalPackets()
 	if err != nil {

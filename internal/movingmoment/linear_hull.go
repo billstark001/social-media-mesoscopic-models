@@ -21,6 +21,11 @@ import (
 // One or two distinct positive incoming positions retain their exact existing
 // representation. No positive conditional probability is thresholded.
 func CompressBinLinearHull(left, right float64, sourceMass []float64, incoming []IncomingAtom) (BinCompression, error) {
+	var workspace compressionWorkspace
+	return compressBinLinearHull(left, right, sourceMass, incoming, &workspace)
+}
+
+func compressBinLinearHull(left, right float64, sourceMass []float64, incoming []IncomingAtom, workspace *compressionWorkspace) (BinCompression, error) {
 	var out BinCompression
 	if !(right > left) || math.IsNaN(left) || math.IsNaN(right) || math.IsInf(left, 0) || math.IsInf(right, 0) {
 		return out, fmt.Errorf("invalid compression interval")
@@ -28,7 +33,7 @@ func CompressBinLinearHull(left, right float64, sourceMass []float64, incoming [
 	h, center := right-left, left+(right-left)/2
 	eps := math.Nextafter(1, 2) - 1
 	tolX := 64 * eps * math.Max(h, math.Max(math.Abs(left), math.Abs(right)))
-	records := make([]scaledIncomingAtom, len(incoming))
+	records := workspace.incomingRecords(len(incoming))
 	var absoluteMass compensatedMomentSum
 	maxExponent := 0
 	hasPositiveMass := false
@@ -73,7 +78,7 @@ func CompressBinLinearHull(left, right float64, sourceMass []float64, incoming [
 	if distinct <= 2 {
 		// Keep the established identity rule, including exact positions and
 		// conditional labels, for every already representable positive law.
-		return CompressBinHull(left, right, sourceMass, incoming)
+		return compressBin(left, right, sourceMass, incoming, true, workspace)
 	}
 	out.Mass = absoluteMass.Value()
 	out.Positions = [2]float64{minX, maxX}
@@ -97,8 +102,9 @@ func CompressBinLinearHull(left, right float64, sourceMass []float64, incoming [
 		centeredVariance.Add(r.scaledMass * (r.X - out.Mean) * (r.X - out.Mean))
 	}
 	out.Variance = centeredVariance.Value() / totalScaled.Value()
-	lower, upper := make([]compensatedMomentSum, len(sourceMass)), make([]compensatedMomentSum, len(sourceMass))
-	inputProb, firstResidual, secondResidual := make([]compensatedMomentSum, len(sourceMass)), make([]compensatedMomentSum, len(sourceMass)), make([]compensatedMomentSum, len(sourceMass))
+	sums := workspace.sourceSums(len(sourceMass))
+	lower, upper := sums[0], sums[1]
+	inputProb, firstResidual, secondResidual := sums[2], sums[3], sums[4]
 	span := maxX - minX
 	for _, r := range records {
 		// Endpoints are represented by their exact identity leaves, retaining
