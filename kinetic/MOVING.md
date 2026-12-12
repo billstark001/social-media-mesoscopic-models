@@ -55,6 +55,25 @@ closure; Deffuant uses the exact accepted atomic partner law and does not use
 normal quadrature. This method is a representation choice, not a finite-N
 account correction or a guarantee of long-time branch convergence.
 
+Rewiring first evaluates the existing gain/loss arithmetic unchanged. If it
+would create a negative subnormal edge, with a subnormal operand at that same
+entry, a scale-aware source-row check precedes an exceptional positive update.
+It retains discordant edges through a survival coefficient in `[0,q_s]` and
+distributes the paired removed flux over accepted recommendations, using actual
+edge mass rather than amplifying a rounded subnormal neighbor probability.
+There is no positive-mass cutoff, negative clipping, or tolerance that accepts a
+negative edge; larger/unexplained negatives and invalid inputs remain errors.
+Successful legacy rows remain binary64-identical.
+
+The per-step `moving_ledgers[].rewiring_roundoff` and cumulative final
+`diagnostics.moving.rewiring_roundoff` expose affected rows/entries, requested
+and applied flux, represented gains/losses, their rounding residuals, and the
+change from the legacy row. A positive surviving edge can still round to zero
+at the machine limit; its count and outward one-subnormal-ulp mass bound are
+reported separately. These are floating-point bookkeeping bounds, not a
+trajectory-error certificate. Inspection uses the same exceptional update but
+does not add to cumulative counters.
+
 ### Independent compression controls
 
 The default identity remains `moving_moment_v1`. Three explicitly selected

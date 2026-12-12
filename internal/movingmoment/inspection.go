@@ -1,7 +1,5 @@
 package movingmoment
 
-import "math"
-
 type Frozen struct{ Neighbor, Recommendation, Mean, HKSecond, DDSecond, Eligibility, Rewired []float64 }
 
 // Inspect exposes the same finite-count laws used by Step without compressing
@@ -46,26 +44,10 @@ func (s *Solver) Inspect() (Frozen, error) {
 		if s.Config.Dynamics == "deffuant" {
 			out.Mean[i] = cn*f.MN + cr*f.MR
 		}
-		eligibility := probabilityAtLeastOne(f.DN, s.Config.Degree) * probabilityAtLeastOne(f.PR, s.Config.Recommendations)
-		out.Eligibility[i] = eligibility
-		q := s.Config.RewiringProbability
-		rate := q * w * eligibility
-		if rate == 0 {
-			continue
-		}
-		for j, m := range s.Mass {
-			if m == 0 {
-				continue
-			}
-			gain, loss := 0.0, 0.0
-			if math.Abs(s.X[j]-s.X[i]) <= s.Config.Epsilon {
-				if f.PR > 0 {
-					gain = s.rec[j] / f.PR
-				}
-			} else if f.DN > 0 {
-				loss = s.neighbor[j] / f.DN
-			}
-			out.Rewired[i*n+j] += rate * (gain - loss)
+		out.Eligibility[i] = probabilityAtLeastOne(f.DN, s.Config.Degree) * probabilityAtLeastOne(f.PR, s.Config.Recommendations)
+		var ledger Ledger
+		if err := s.rewireSource(i, f, out.Rewired, &ledger); err != nil {
+			return out, err
 		}
 	}
 	return out, nil

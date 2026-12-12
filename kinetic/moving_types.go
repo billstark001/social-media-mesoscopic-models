@@ -2,6 +2,32 @@ package kinetic
 
 import "smp-meso/internal/movingmoment"
 
+// MovingRewiringRoundoffLedger reports exceptional subnormal rewiring rows.
+// Requested/applied fluxes precede entry rounding; represented gains and losses
+// sum entry differences, rather than subtracting two large row totals.
+type MovingRewiringRoundoffLedger struct {
+	Rows                       int     `json:"rows"`
+	NegativeEntries            int     `json:"negative_entries"`
+	RequestedMass              float64 `json:"requested_mass"`
+	AppliedMass                float64 `json:"applied_mass"`
+	FluxDifference             float64 `json:"flux_difference"`
+	AbsoluteFluxDifference     float64 `json:"absolute_flux_difference"`
+	RepresentedRemovedMass     float64 `json:"represented_removed_mass"`
+	RepresentedGainedMass      float64 `json:"represented_gained_mass"`
+	RemovedMassResidual        float64 `json:"removed_mass_residual"`
+	GainedMassResidual         float64 `json:"gained_mass_residual"`
+	PairMassResidual           float64 `json:"pair_mass_residual"`
+	LegacyL1Difference         float64 `json:"legacy_l1_difference"`
+	MaxRowL1Difference         float64 `json:"max_row_l1_difference"`
+	MaxSourceMarginalResidual  float64 `json:"max_source_marginal_residual"`
+	SurvivalUnderflows         int     `json:"survival_underflows"`
+	SurvivalUnderflowMassBound float64 `json:"survival_underflow_mass_bound"`
+}
+
+func exportMovingRewiring(l movingmoment.RewiringRoundoffLedger) MovingRewiringRoundoffLedger {
+	return MovingRewiringRoundoffLedger(l)
+}
+
 // MovingMomentTotals describes node moments at one stage of a moving step.
 type MovingMomentTotals struct {
 	Mass     float64 `json:"mass"`
@@ -26,6 +52,8 @@ type MovingBinLedger struct {
 
 // MovingLedger is an owned public description of one compression step.
 type MovingLedger struct {
+	RewiringRoundoff MovingRewiringRoundoffLedger `json:"rewiring_roundoff"`
+
 	Before                                   MovingMomentTotals `json:"before"`
 	Preclip                                  MovingMomentTotals `json:"preclip"`
 	Postclip                                 MovingMomentTotals `json:"postclip"`
@@ -63,6 +91,9 @@ type MovingLedger struct {
 
 type MovingDiagnostics struct {
 	MovingConfig
+
+	RewiringRoundoff MovingRewiringRoundoffLedger `json:"rewiring_roundoff"`
+
 	PhysicalBins              int           `json:"physical_bins"`
 	NativeSupports            int           `json:"native_supports"`
 	ActiveOpinionKernel       string        `json:"active_opinion_kernel"`
@@ -88,7 +119,8 @@ func exportMovingMoments(m movingmoment.MomentTotals) MovingMomentTotals {
 // state. Neither continued evolution nor callers can mutate another result.
 func exportMovingLedger(l movingmoment.Ledger) MovingLedger {
 	out := MovingLedger{
-		Before: exportMovingMoments(l.Before), Preclip: exportMovingMoments(l.Preclip),
+		RewiringRoundoff: exportMovingRewiring(l.RewiringRoundoff),
+		Before:           exportMovingMoments(l.Before), Preclip: exportMovingMoments(l.Preclip),
 		Postclip: exportMovingMoments(l.Postclip), Compressed: exportMovingMoments(l.Compressed),
 		WeightedAbsRowMeanResidual: l.WeightedAbsRowMeanResidual, MaxRowMeanResidual: l.MaxRowMeanResidual,
 		WeightedAbsRowSecondResidual: l.WeightedAbsRowSecondResidual, MaxRowSecondResidual: l.MaxRowSecondResidual,

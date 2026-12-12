@@ -232,29 +232,8 @@ func (s *Solver) preparePhysicalPackets() (Ledger, []float64, error) {
 		if err := s.collectSourcePackets(i, &ledger); err != nil {
 			return ledger, nil, err
 		}
-		eligibility := probabilityAtLeastOne(fields.DN, s.Config.Degree) * probabilityAtLeastOne(fields.PR, s.Config.Recommendations)
-		q := s.Config.RewiringProbability
-		rate := q * mass * eligibility
-		if rate > 0 {
-			for j, targetMass := range s.Mass {
-				if targetMass == 0 {
-					continue
-				}
-				gain, loss := 0., 0.
-				if math.Abs(s.X[j]-s.X[i]) <= s.Config.Epsilon {
-					if fields.PR > 0 {
-						gain = s.rec[j] / fields.PR
-					}
-				} else {
-					if fields.DN > 0 {
-						loss = s.neighbor[j] / fields.DN
-					}
-				}
-				rewired[i*n+j] += rate * (gain - loss)
-				if rewired[i*n+j] < 0 {
-					return ledger, nil, fmt.Errorf("negative rewired mass %d,%d: %g", i, j, rewired[i*n+j])
-				}
-			}
+		if err := s.rewireSource(i, fields, rewired, &ledger); err != nil {
+			return ledger, nil, err
 		}
 	}
 	finishLedgerTotals(&ledger)

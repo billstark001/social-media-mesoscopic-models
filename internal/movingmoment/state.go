@@ -52,6 +52,8 @@ type BinLedger struct {
 	ScaledWeightUnderflows    int        `json:"scaled_weight_underflows"`
 }
 type Ledger struct {
+	RewiringRoundoff RewiringRoundoffLedger `json:"rewiring_roundoff"`
+
 	Before                                   MomentTotals `json:"before"`
 	Preclip                                  MomentTotals `json:"preclip"`
 	Postclip                                 MomentTotals `json:"postclip"`
@@ -90,6 +92,8 @@ type Ledger struct {
 
 type rawAtom struct{ X, UnclippedX, Prob float64 }
 type Solver struct {
+	RewiringRoundoff RewiringRoundoffLedger
+
 	structureReady                                                         bool
 	structureHistogram, structureScores                                    []float64
 	compressionWorkers                                                     int

@@ -155,5 +155,9 @@ func (s *Solver) compressAndTransport(ledger Ledger, rewired []float64) error {
 	s.ZeroNodeMassSourceEdgeDisplacement += ledger.ZeroNodeMassSourceEdgeDisplacement
 	s.ZeroNodeMassTargetEdgeDisplacement += ledger.ZeroNodeMassTargetEdgeDisplacement
 	s.LastLedger = ledger
-	return s.Validate()
+	if err := s.Validate(); err != nil {
+		return err
+	}
+	s.RewiringRoundoff.add(ledger.RewiringRoundoff)
+	return nil
 }
