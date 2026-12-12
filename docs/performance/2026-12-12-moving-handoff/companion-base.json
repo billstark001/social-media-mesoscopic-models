@@ -1,0 +1,5 @@
+{
+  "repository": "https://github.com/BillStark001/extended-hk-model",
+  "head": "5b11d19701b052ec40229f5904fb001950ff6bba",
+  "patch": "extended-hk-model-interrupts.patch"
+}

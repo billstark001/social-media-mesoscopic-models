@@ -1,0 +1,107 @@
+[
+  {
+    "name": "all_observables",
+    "steps": 1000,
+    "timings": [
+      {
+        "binary": "before",
+        "iteration": 0,
+        "native": 2.7364051,
+        "wall": 2.790240000000267,
+        "sha256": "906382fa7bb82abc50dbf84366281c9a79798eb58c1a6ca00b4c5ddec1ac931d"
+      },
+      {
+        "binary": "after",
+        "iteration": 0,
+        "native": 0.9435846,
+        "wall": 0.9935337999995681,
+        "sha256": "906382fa7bb82abc50dbf84366281c9a79798eb58c1a6ca00b4c5ddec1ac931d"
+      },
+      {
+        "binary": "before",
+        "iteration": 1,
+        "native": 2.6615886,
+        "wall": 2.7089845999998943,
+        "sha256": "906382fa7bb82abc50dbf84366281c9a79798eb58c1a6ca00b4c5ddec1ac931d"
+      },
+      {
+        "binary": "after",
+        "iteration": 1,
+        "native": 0.9270086,
+        "wall": 0.9824588999999833,
+        "sha256": "906382fa7bb82abc50dbf84366281c9a79798eb58c1a6ca00b4c5ddec1ac931d"
+      }
+    ],
+    "bitwise_equal": true
+  },
+  {
+    "name": "energy_only",
+    "steps": 1000,
+    "timings": [
+      {
+        "binary": "before",
+        "iteration": 0,
+        "native": 1.0013024,
+        "wall": 1.050315700000283,
+        "sha256": "33584dcf230b3b369acd404cd357c68583a016a5a51de708ff0d7da823521204"
+      },
+      {
+        "binary": "after",
+        "iteration": 0,
+        "native": 0.8491919,
+        "wall": 0.8972273999988829,
+        "sha256": "33584dcf230b3b369acd404cd357c68583a016a5a51de708ff0d7da823521204"
+      },
+      {
+        "binary": "before",
+        "iteration": 1,
+        "native": 0.9374214,
+        "wall": 0.9840557000006811,
+        "sha256": "33584dcf230b3b369acd404cd357c68583a016a5a51de708ff0d7da823521204"
+      },
+      {
+        "binary": "after",
+        "iteration": 1,
+        "native": 0.7444029,
+        "wall": 0.7915078000005451,
+        "sha256": "33584dcf230b3b369acd404cd357c68583a016a5a51de708ff0d7da823521204"
+      }
+    ],
+    "bitwise_equal": true
+  },
+  {
+    "name": "step_only",
+    "steps": 1000,
+    "timings": [
+      {
+        "binary": "before",
+        "iteration": 0,
+        "native": 0.706466,
+        "wall": 0.7556342000007135,
+        "sha256": "2f2f5972b5bc79a14fc0871b9162e8ceb66d4e3b7322d7ffc405ec45f79f2d5c"
+      },
+      {
+        "binary": "after",
+        "iteration": 0,
+        "native": 0.7890653,
+        "wall": 0.8366043999994872,
+        "sha256": "2f2f5972b5bc79a14fc0871b9162e8ceb66d4e3b7322d7ffc405ec45f79f2d5c"
+      },
+      {
+        "binary": "before",
+        "iteration": 1,
+        "native": 0.7424278,
+        "wall": 0.7911223000010068,
+        "sha256": "2f2f5972b5bc79a14fc0871b9162e8ceb66d4e3b7322d7ffc405ec45f79f2d5c"
+      },
+      {
+        "binary": "after",
+        "iteration": 1,
+        "native": 0.7247259,
+        "wall": 0.7698615000008431,
+        "sha256": "2f2f5972b5bc79a14fc0871b9162e8ceb66d4e3b7322d7ffc405ec45f79f2d5c"
+      }
+    ],
+    "bitwise_equal": true
+  }
+]

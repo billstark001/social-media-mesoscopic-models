@@ -1,0 +1,7 @@
+goos: windows
+goarch: amd64
+pkg: smp-meso/internal/movingmoment
+cpu: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz
+BenchmarkMovingStep/hk/cell_moments/uniform-16             13  266989269 ns/op  284688 B/op  1611 allocs/op
+PASS
+ok smp-meso/internal/movingmoment 10.074s

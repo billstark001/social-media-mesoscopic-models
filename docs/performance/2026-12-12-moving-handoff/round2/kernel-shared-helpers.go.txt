@@ -1,0 +1,42 @@
+package movingmoment
+
+import "math"
+
+// Equal primary sums receiving the same leaf have the same rounded sum and
+// Neumaier correction leaf. Keep each correction addition separate and in its
+// original order. The caller retains the ordinary path when sums differ.
+func addSharedMomentLeaf(a, b *compensatedMomentSum, x float64) bool {
+	if math.Float64bits(a.sum) != math.Float64bits(b.sum) || math.Float64bits(a.sum)&0x7ff0000000000000 == 0x7ff0000000000000 || math.Float64bits(x)&0x7ff0000000000000 == 0x7ff0000000000000 {
+		return false
+	}
+	sum := a.sum
+	t := sum + x
+	delta := 0.
+	if math.Abs(sum) >= math.Abs(x) {
+		delta = (sum - t) + x
+	} else {
+		delta = (x - t) + sum
+	}
+	a.correction += delta
+	b.correction += delta
+	a.sum, b.sum = t, t
+	return true
+}
+
+func addSharedNonnegativeLeaf(a, b *compensatedMomentSum, x float64) bool {
+	if math.Float64bits(a.sum) != math.Float64bits(b.sum) || math.Float64bits(a.sum)&0x7ff0000000000000 == 0x7ff0000000000000 || math.Float64bits(x)&0x7ff0000000000000 == 0x7ff0000000000000 {
+		return false
+	}
+	sum := a.sum
+	t := sum + x
+	delta := 0.
+	if sum >= x {
+		delta = (sum - t) + x
+	} else {
+		delta = (x - t) + sum
+	}
+	a.correction += delta
+	b.correction += delta
+	a.sum, b.sum = t, t
+	return true
+}

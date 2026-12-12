@@ -1,0 +1,26 @@
+goos: windows
+goarch: amd64
+pkg: smp-meso/internal/movingmoment
+cpu: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz
+BenchmarkRound2Sorting/B81/evolved0/actual/merge         	    1440	    416642 ns/op	     11702 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B81/evolved0/actual/merge         	    1378	    435895 ns/op	     11702 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B81/evolved0/actual/radix8        	    1842	    330012 ns/op	     11702 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B81/evolved0/actual/radix8        	    1712	    317145 ns/op	     11702 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B81/evolved0/actual/radix11       	    2497	    234695 ns/op	     11702 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B81/evolved0/actual/radix11       	    2361	    236465 ns/op	     11702 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B81/evolved0/actual/direct        	    1416	    415441 ns/op	     11702 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B81/evolved0/actual/direct        	    1440	    410678 ns/op	     11702 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B81/evolved0/actual/natural       	    1765	    339455 ns/op	     11702 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B81/evolved0/actual/natural       	    1737	    340098 ns/op	     11702 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B241/evolved0/actual/merge        	    1382	    430573 ns/op	     11814 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B241/evolved0/actual/merge        	    1332	    427716 ns/op	     11814 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B241/evolved0/actual/radix8       	    1878	    312923 ns/op	     11814 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B241/evolved0/actual/radix8       	    1908	    311281 ns/op	     11814 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B241/evolved0/actual/radix11      	    2390	    237220 ns/op	     11814 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B241/evolved0/actual/radix11      	    2436	    240505 ns/op	     11814 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B241/evolved0/actual/direct       	    1434	    418922 ns/op	     11814 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B241/evolved0/actual/direct       	    1460	    419760 ns/op	     11814 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B241/evolved0/actual/natural      	    1654	    355629 ns/op	     11814 records	       0 B/op	       0 allocs/op
+BenchmarkRound2Sorting/B241/evolved0/actual/natural      	    1682	    352362 ns/op	     11814 records	       0 B/op	       0 allocs/op
+PASS
+ok  	smp-meso/internal/movingmoment	18.013s

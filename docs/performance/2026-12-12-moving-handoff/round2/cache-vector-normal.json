@@ -1,0 +1,129 @@
+{
+  "workers": 1,
+  "binaries": {
+    "baseline": {
+      "path": "C:\\Users\\zhaoj\\AppData\\Local\\Temp\\moving-perf-20261212\\smp-kinetic-round2-cache-normal.exe",
+      "sha256": "da883018128de5958e64e3913e7eb48d1ec19e0576a3e926672125a3acf7aee9"
+    },
+    "candidate": {
+      "path": "C:\\Users\\zhaoj\\AppData\\Local\\Temp\\moving-perf-20261212\\smp-kinetic-round2-cache-vector.exe",
+      "sha256": "34fb5a1bd1002b30dca6826bb14455c0b0b487710367d4210bc546eac18db8b5"
+    }
+  },
+  "cases": [
+    {
+      "name": "late-1000",
+      "steps": 1000,
+      "request_sha256": "238453eecf35d1a8ca23543c894614e51f070db2f7e4077405de44dd5e47e0ce",
+      "timings": [
+        {
+          "binary": "baseline",
+          "iteration": 0,
+          "native": 0.4987691,
+          "wall": 0.5584073999998509,
+          "executed_steps": 1000,
+          "sha256": "c5870c349a79577867ecefb2cce404fbc272e7068973e9be1c532913c80a26c8"
+        },
+        {
+          "binary": "candidate",
+          "iteration": 0,
+          "native": 0.422117,
+          "wall": 0.481901299999663,
+          "executed_steps": 1000,
+          "sha256": "c5870c349a79577867ecefb2cce404fbc272e7068973e9be1c532913c80a26c8"
+        },
+        {
+          "binary": "candidate",
+          "iteration": 1,
+          "native": 0.5411992,
+          "wall": 0.6026654999986931,
+          "executed_steps": 1000,
+          "sha256": "c5870c349a79577867ecefb2cce404fbc272e7068973e9be1c532913c80a26c8"
+        },
+        {
+          "binary": "baseline",
+          "iteration": 1,
+          "native": 0.5734719,
+          "wall": 0.6357594000000972,
+          "executed_steps": 1000,
+          "sha256": "c5870c349a79577867ecefb2cce404fbc272e7068973e9be1c532913c80a26c8"
+        },
+        {
+          "binary": "baseline",
+          "iteration": 2,
+          "native": 0.4910812,
+          "wall": 0.5447926999986521,
+          "executed_steps": 1000,
+          "sha256": "c5870c349a79577867ecefb2cce404fbc272e7068973e9be1c532913c80a26c8"
+        },
+        {
+          "binary": "candidate",
+          "iteration": 2,
+          "native": 0.4417047,
+          "wall": 0.4939709000009316,
+          "executed_steps": 1000,
+          "sha256": "c5870c349a79577867ecefb2cce404fbc272e7068973e9be1c532913c80a26c8"
+        }
+      ],
+      "equal": true,
+      "speedup": 1.129191290017969
+    },
+    {
+      "name": "late-stop",
+      "steps": 12000,
+      "request_sha256": "1505102ab77d3365eb0cc06d4301a7272901057b795ceed4d0bd2989e92c53b6",
+      "timings": [
+        {
+          "binary": "baseline",
+          "iteration": 0,
+          "native": 4.4167729,
+          "wall": 4.472943200000373,
+          "executed_steps": 7990,
+          "sha256": "3c58e15172947649329db46cad3e681a6ef9131abbab971a99ff0bae44aa2dc3"
+        },
+        {
+          "binary": "candidate",
+          "iteration": 0,
+          "native": 3.7323641,
+          "wall": 3.787034200000562,
+          "executed_steps": 7990,
+          "sha256": "3c58e15172947649329db46cad3e681a6ef9131abbab971a99ff0bae44aa2dc3"
+        },
+        {
+          "binary": "candidate",
+          "iteration": 1,
+          "native": 3.5149669,
+          "wall": 3.5720062000000325,
+          "executed_steps": 7990,
+          "sha256": "3c58e15172947649329db46cad3e681a6ef9131abbab971a99ff0bae44aa2dc3"
+        },
+        {
+          "binary": "baseline",
+          "iteration": 1,
+          "native": 4.2364017,
+          "wall": 4.29297570000017,
+          "executed_steps": 7990,
+          "sha256": "3c58e15172947649329db46cad3e681a6ef9131abbab971a99ff0bae44aa2dc3"
+        },
+        {
+          "binary": "baseline",
+          "iteration": 2,
+          "native": 6.062172,
+          "wall": 6.120436999999583,
+          "executed_steps": 7990,
+          "sha256": "3c58e15172947649329db46cad3e681a6ef9131abbab971a99ff0bae44aa2dc3"
+        },
+        {
+          "binary": "candidate",
+          "iteration": 2,
+          "native": 3.9830644,
+          "wall": 4.038121499999761,
+          "executed_steps": 7990,
+          "sha256": "3c58e15172947649329db46cad3e681a6ef9131abbab971a99ff0bae44aa2dc3"
+        }
+      ],
+      "equal": true,
+      "speedup": 1.1833713918746567
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "reason": "User requested pause and branch handoff.",
+  "case": "figure-long-2000",
+  "baseline_steps": 2000,
+  "baseline_native_seconds": 748.593504,
+  "candidate_completed": false,
+  "valid_comparison": false,
+  "candidate_cpu_seconds_at_pause": 142.40625,
+  "paused_utc": "2026-12-12T11:41:37.264825+00:00"
+}

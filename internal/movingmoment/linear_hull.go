@@ -54,6 +54,7 @@ func compressBinLinearHull(left, right float64, sourceMass []float64, incoming [
 		r := &records[i]
 		r.IncomingAtom = record
 		r.mantissa, r.exponent = positiveProductParts(mass, record.Prob)
+		r.scaledMass = 0
 		absolute := mass * record.Prob
 		absoluteMass.Add(absolute)
 		if r.mantissa == 0 {

@@ -1,0 +1,12 @@
+=== RUN   TestRound2PairedCompressionTiming
+    paired_timing_overlay_test.go:24: PAIR endpoint/8192 n=256 before_ns=1007500 after_ns=1007500 paired_ratio=0.9990 ratio_p10=0.2546 ratio_p90=15.5481
+    paired_timing_overlay_test.go:28: PAIR onepass/8192 n=256 before_ns=0 after_ns=0 paired_ratio=0.0000 ratio_p10=NaN ratio_p90=+Inf
+    paired_timing_overlay_test.go:32: PAIR compact/normal/8192 n=256 before_ns=1016600 after_ns=1010500 paired_ratio=1.0000 ratio_p10=0.4941 ratio_p90=2.0151
+    paired_timing_overlay_test.go:37: PAIR compact/underflow/8192 n=256 before_ns=2197700 after_ns=2208200 paired_ratio=0.9982 ratio_p10=0.6072 ratio_p90=1.5289
+    paired_timing_overlay_test.go:24: PAIR endpoint/65536 n=256 before_ns=9041900 after_ns=9025700 paired_ratio=1.0262 ratio_p10=0.8424 ratio_p90=1.2941
+    paired_timing_overlay_test.go:28: PAIR onepass/65536 n=256 before_ns=2998700 after_ns=2681800 paired_ratio=1.0040 ratio_p10=0.6534 ratio_p90=1.7708
+    paired_timing_overlay_test.go:32: PAIR compact/normal/65536 n=256 before_ns=8538000 after_ns=8545400 paired_ratio=1.0041 ratio_p10=0.8291 ratio_p90=1.2362
+    paired_timing_overlay_test.go:47: PAIR compact/saved-tail/16378 n=256 before_ns=2003800 after_ns=2000600 paired_ratio=1.0020 ratio_p10=0.5954 ratio_p90=2.0018
+--- PASS: TestRound2PairedCompressionTiming (15.41s)
+PASS
+ok  	smp-meso/internal/movingmoment	20.761s

@@ -1,0 +1,44 @@
+goos: windows
+goarch: amd64
+pkg: smp-meso/numerics
+cpu: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz
+BenchmarkPositiveTransportSparse/active2/frozentrue         	     847	    222214 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportSparse/active2/frozentrue         	     840	    217036 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportSparse/active2/frozenfalse        	    1478	    112979 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportSparse/active2/frozenfalse        	    1662	    115450 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportSparse/active16/frozentrue        	     793	    251307 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportSparse/active16/frozentrue        	     646	    243767 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportSparse/active16/frozenfalse       	     993	    156323 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportSparse/active16/frozenfalse       	    1118	    145099 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportSparse/active120/frozentrue       	     369	    451330 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportSparse/active120/frozentrue       	     409	    423028 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportSparse/active120/frozenfalse      	     418	    432085 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportSparse/active120/frozenfalse      	     409	    412040 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportSparse/active482/frozentrue       	     136	   1327446 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportSparse/active482/frozentrue       	     136	   1323529 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportSparse/active482/frozenfalse      	     129	   1361483 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportSparse/active482/frozenfalse      	     129	   1380412 ns/op	     704 B/op	       3 allocs/op
+PASS
+ok  	smp-meso/numerics	3.904s
+goos: windows
+goarch: amd64
+pkg: smp-meso/internal/movingmoment
+cpu: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz
+BenchmarkSparseValidation/active2/frozentrue         	     910	    189992 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSparseValidation/active2/frozentrue         	     969	    194441 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSparseValidation/active2/frozenfalse        	    2559	     69626 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSparseValidation/active2/frozenfalse        	    2601	     68099 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSparseValidation/active16/frozentrue        	     942	    193872 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSparseValidation/active16/frozentrue        	     928	    188837 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSparseValidation/active16/frozenfalse       	    2080	     73867 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSparseValidation/active16/frozenfalse       	    2445	     73920 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSparseValidation/active120/frozentrue       	     848	    207451 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSparseValidation/active120/frozentrue       	     852	    206196 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSparseValidation/active120/frozenfalse      	    1848	     97296 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSparseValidation/active120/frozenfalse      	    1722	    101641 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSparseValidation/active482/frozentrue       	     404	    445306 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSparseValidation/active482/frozentrue       	     406	    463936 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSparseValidation/active482/frozenfalse      	     662	    258528 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSparseValidation/active482/frozenfalse      	     686	    252915 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	smp-meso/internal/movingmoment	3.206s

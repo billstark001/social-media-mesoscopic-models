@@ -1,0 +1,448 @@
+diff --git a/src/common/runtime/process.py b/src/common/runtime/process.py
+index 5fdb7bf..ffd185a 100644
+--- a/src/common/runtime/process.py
++++ b/src/common/runtime/process.py
+@@ -18,6 +18,20 @@ _process_lock = threading.Lock()
+ _processes = {}
+ 
+ 
++def check_process_interrupted(returncode=None, *, stop=None):
++    """Preserve native/user cancellation across subprocess and worker boundaries."""
++    if stop is None:
++        stop = cancellation_event()
++    if stop is not None and stop.is_set():
++        raise KeyboardInterrupt("task execution cancelled")
++    # Popen uses negative signal numbers on POSIX; shell/native launchers may
++    # instead return 128+signal. Windows reports STATUS_CONTROL_C_EXIT as an
++    # unsigned DWORD, while some launchers expose its signed representation.
++    if returncode in (-signal.SIGINT, -signal.SIGTERM, 128 + signal.SIGINT,
++                      128 + signal.SIGTERM, 0xC000013A, 0xC000013A - (1 << 32)):
++        raise KeyboardInterrupt(f"subprocess interrupted ({returncode})")
++
++
+ def process_exists(pid):
+     """Query process liveness without sending a signal on Windows."""
+     if pid <= 0:
+@@ -99,6 +113,14 @@ def _kill_isolated_tree(pid):
+             pass
+ 
+ 
++def _join_isolated(process, stop):
++    while process.is_alive():
++        process.join(timeout=0.1)
++        check_process_interrupted(stop=stop)
++    process.join()
++    check_process_interrupted(process.exitcode, stop=stop)
++
++
+ def run_isolated(function, *arguments):
+     """Run an opaque callable in its own process group, cancelling its descendants.
+ 
+@@ -109,6 +131,7 @@ def run_isolated(function, *arguments):
+     parent, child = context.Pipe(duplex=False)
+     process = context.Process(target=_isolated_call, args=(child, function, arguments))
+     try:
++        check_process_interrupted()
+         process.start()
+         child.close()
+         stop = cancellation_event()
+@@ -116,11 +139,16 @@ def run_isolated(function, *arguments):
+             if stop is not None and stop.is_set():
+                 raise KeyboardInterrupt("task execution cancelled")
+             if not process.is_alive():
++                check_process_interrupted(process.exitcode, stop=stop)
+                 raise RuntimeError(f"isolated task exited without a result ({process.exitcode})")
+-        success, result = parent.recv()
++        try:
++            success, result = parent.recv()
++        except EOFError:
++            _join_isolated(process, stop)
++            raise RuntimeError(f"isolated task exited without a result ({process.exitcode})") from None
+         if not success:
+             raise result
+-        process.join()
++        _join_isolated(process, stop)
+         if process.exitcode != 0:
+             raise RuntimeError(f"isolated task exited with {process.exitcode}")
+         return result
+@@ -140,22 +168,24 @@ def run_isolated(function, *arguments):
+ 
+ def run_jsonl(binary, line, *, timeout=None, arguments=()):
+     """Execute a one-request JSONL adapter and return stdout."""
+-    stop = getattr(_local, "stop", None)
++    stop = cancellation_event()
+     with _process_lock:
+-        if stop is not None and stop.is_set():
+-            raise RuntimeError("task execution cancelled")
++        check_process_interrupted(stop=stop)
+         process = subprocess.Popen(
+             [str(binary), *arguments], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+         )
+         _processes[process] = stop
+     try:
+         stdout, stderr = process.communicate(line, timeout=timeout)
++        check_process_interrupted(process.returncode, stop=stop)
+         if process.returncode:
+             raise subprocess.CalledProcessError(process.returncode, process.args, stdout, stderr)
+         return stdout
+-    except BaseException:
++    except BaseException as error:
+         process.kill()
+         process.communicate()
++        if isinstance(error, Exception):
++            check_process_interrupted(process.returncode, stop=stop)
+         raise
+     finally:
+         with _process_lock:
+@@ -170,8 +200,7 @@ def run_binary(binary, line, output, *, arguments=(), timeout=None, max_bytes=1
+     """Drain binary stdout to APFS with bounded buffers; preserve cancellation."""
+     stop = cancellation_event()
+     with _process_lock:
+-        if stop is not None and stop.is_set():
+-            raise KeyboardInterrupt("task execution cancelled")
++        check_process_interrupted(stop=stop)
+         process = subprocess.Popen(
+             [str(binary), *arguments], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+         )
+@@ -200,20 +229,26 @@ def run_binary(binary, line, output, *, arguments=(), timeout=None, max_bytes=1
+                 stream.write(block)
+         process.wait()
+         reader.join()
++        check_process_interrupted(process.returncode, stop=stop)
+         if timeout and time.monotonic() - started >= timeout and process.returncode:
+             raise subprocess.TimeoutExpired(process.args, timeout)
+         if process.returncode:
+             raise subprocess.CalledProcessError(process.returncode, process.args, stderr=bytes(stderr))
+-    except BaseException:
++    except BaseException as error:
+         process.kill()
+         process.wait()
+         reader.join()
++        if isinstance(error, Exception):
++            check_process_interrupted(process.returncode, stop=stop)
+         raise
+     finally:
+         if timer:
+             timer.cancel()
+         for stream in (process.stdin, process.stdout, process.stderr):
+-            stream.close()
++            try:
++                stream.close()
++            except BrokenPipeError:
++                pass
+         with _process_lock:
+             _processes.pop(process, None)
+ 
+@@ -246,11 +281,13 @@ def run_tasks(
+         _local.stop = stop
+         try:
+             for attempt in range(1, attempts + 1):
++                check_process_interrupted(stop=stop)
+                 if event:
+                     event(task, "running", attempt=attempt)
+                 try:
+                     result = function(task)
+                 except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
++                    check_process_interrupted(getattr(error, "returncode", None), stop=stop)
+                     if not isolate_failures or attempt == attempts:
+                         raise
+                     if event:
+@@ -258,9 +295,14 @@ def run_tasks(
+                     if stop.wait(min(2 ** (attempt - 1), 30)):
+                         raise KeyboardInterrupt("task execution cancelled")
+                 else:
++                    check_process_interrupted(stop=stop)
+                     if event:
+                         event(task, "complete", attempt=attempt)
+                     return result
++        except KeyboardInterrupt:
++            # Stop sibling workers before the coordinator observes this future.
++            stop.set()
++            raise
+         finally:
+             del _local.stop
+ 
+@@ -285,7 +327,9 @@ def run_tasks(
+                 submitted[future] = task
+                 pending.add(future)
+         while pending:
+-            complete, pending = wait(pending, return_when=FIRST_COMPLETED)
++            # A finite wait lets Python deliver Ctrl+C even when a platform's
++            # underlying condition wait does not wake for console signals.
++            complete, pending = wait(pending, timeout=0.1, return_when=FIRST_COMPLETED)
+             for future in complete:
+                 task = submitted.pop(future)
+                 try:
+@@ -295,12 +339,14 @@ def run_tasks(
+                 except ProtocolError:
+                     raise
+                 except Exception as error:
++                    check_process_interrupted(getattr(error, "returncode", None), stop=stop)
+                     if not isolate_failures:
+                         raise
+                     failures.append(str(error))
+                     if event:
+                         event(task, "failed", error=str(error))
+             for _ in complete:
++                check_process_interrupted(stop=stop)
+                 task = next(iterator, None)
+                 if task is not None:
+                     future = submit(task)
+@@ -308,10 +354,15 @@ def run_tasks(
+                     pending.add(future)
+         if failures and raise_failures:
+             raise BatchTaskError(failures)
+-    except BaseException:
++    except BaseException as error:
+         stop.set()
+         if cancel is not None:
+-            cancel()
++            try:
++                cancel()
++            except BaseException as cancel_error:
++                # Cleanup hooks cannot replace the original interruption or
++                # bypass reaping native children before executor shutdown.
++                error.add_note(f"task cancellation hook failed: {cancel_error!r}")
+         if executor == "process":
+             # Python 3.10-3.13 have no public terminate_workers API.
+             children = list(getattr(pool, "_processes", {}).values())
+diff --git a/src/ehk/micro/persistent.py b/src/ehk/micro/persistent.py
+index ec341d4..ad89172 100644
+--- a/src/ehk/micro/persistent.py
++++ b/src/ehk/micro/persistent.py
+@@ -9,7 +9,7 @@ from pathlib import Path
+ from common.experiments.plans import freeze_manifest
+ from common.io.json import canonical
+ from common.io.references import resolve_path
+-from common.runtime.process import cancellation_event
++from common.runtime.process import cancellation_event, check_process_interrupted
+ from ehk.domain import ArmObservation, PersistentJob, PolicyChange, ResearchFrame, ScenarioMetadata, parse_dataclass
+ 
+ 
+@@ -149,8 +149,7 @@ def observe_persistent(
+                     break
+                 except subprocess.TimeoutExpired:
+                     pass
+-            if returncode == 130:
+-                raise KeyboardInterrupt(f"SMP job interrupted: {name}")
++            check_process_interrupted(returncode, stop=stop)
+             if returncode:
+                 raise subprocess.CalledProcessError(returncode, process.args, stderr=f"see {directory / 'smp.log'}")
+         except BaseException:
+diff --git a/tests/experiments/test_persistent_smp.py b/tests/experiments/test_persistent_smp.py
+index 4e3e784..6735dbf 100644
+--- a/tests/experiments/test_persistent_smp.py
++++ b/tests/experiments/test_persistent_smp.py
+@@ -115,6 +115,17 @@ def test_persistent_adapter_waits_for_graceful_save_then_resumes(fake_smp, tmp_p
+     assert observe_persistent(fake_smp, base, metadata, [0, 2]).stopped_at == 2
+ 
+ 
++@pytest.mark.parametrize("returncode", [-2, -15, 130, 143, 3221225786, -1073741510])
++def test_persistent_adapter_preserves_native_interrupt_exits(fake_smp, tmp_path, monkeypatch, returncode):
++    from types import SimpleNamespace
++
++    child = SimpleNamespace(returncode=returncode, args=[str(fake_smp)],
++                            communicate=lambda **kw: ("", None), poll=lambda: returncode)
++    monkeypatch.setattr("ehk.micro.persistent.subprocess.Popen", lambda *a, **kw: child)
++    with pytest.raises(KeyboardInterrupt, match="interrupted"):
++        observe_persistent(fake_smp, tmp_path / "raw", create_scenario_metadata("interrupted"), [0, 2])
++
++
+ @pytest.mark.parametrize("steps", [[], [-1, 2], [0, 2, 1], [0, 1, 1], [0, True], [0, 1.5]])
+ def test_persistent_adapter_rejects_invalid_steps_before_launch(fake_smp, tmp_path, steps):
+     with pytest.raises(ValueError, match="observation steps"):
+diff --git a/tests/experiments/test_process_interrupts.py b/tests/experiments/test_process_interrupts.py
+new file mode 100644
+--- /dev/null
++++ b/tests/experiments/test_process_interrupts.py
+@@ -0,0 +1,190 @@
++"""Native interrupt exits cancel a batch instead of entering transport retry."""
++
++import os
++import subprocess
++import sys
++import threading
++import time
++
++import pytest
++
++from common.runtime import process
++
++
++INTERRUPT_CODES = (-2, -15, 130, 143, 3221225786, -1073741510)
++
++
++@pytest.mark.parametrize("returncode", INTERRUPT_CODES)
++@pytest.mark.parametrize("isolate_failures,attempts", [(True, 3), (True, 1), (False, 3)])
++def test_native_interrupt_never_retries_or_launches_remaining_tasks(returncode, isolate_failures, attempts):
++    calls, events = [], []
++
++    def interrupted(task):
++        calls.append(task)
++        raise subprocess.CalledProcessError(returncode, ["native"])
++
++    with pytest.raises(KeyboardInterrupt, match="interrupted"):
++        process.run_tasks(interrupted, [0, 1], 1, isolate_failures=isolate_failures,
++                          attempts=attempts, event=lambda task, state, **kw: events.append(state))
++    assert calls == [0]
++    assert events == ["running"]
++
++
++@pytest.mark.parametrize("transport", ["jsonl", "binary"])
++def test_native_interrupt_translates_at_transport_boundary(tmp_path, transport):
++    arguments = ("-c", "import os; os._exit(130)")
++    with pytest.raises(KeyboardInterrupt, match="interrupted"):
++        if transport == "jsonl":
++            process.run_jsonl(sys.executable, "", arguments=arguments)
++        else:
++            process.run_binary(sys.executable, "", tmp_path / "partial.bin", arguments=arguments)
++
++
++@pytest.mark.skipif(os.name != "nt", reason="Windows native STATUS_CONTROL_C_EXIT boundary")
++@pytest.mark.parametrize("transport", ["jsonl", "binary"])
++def test_windows_native_ctrl_c_exit_cancels_transport_without_retry(tmp_path, transport):
++    calls, events = [], []
++    arguments = ("-c", "import ctypes; kernel = ctypes.windll.kernel32; "
++                 "kernel.ExitProcess.argtypes = (ctypes.c_uint,); kernel.ExitProcess(0xC000013A)")
++
++    def work(task):
++        calls.append(task)
++        if transport == "jsonl":
++            return process.run_jsonl(sys.executable, "", arguments=arguments)
++        return process.run_binary(sys.executable, "", tmp_path / "partial.bin", arguments=arguments)
++
++    with pytest.raises(KeyboardInterrupt, match="3221225786"):
++        process.run_tasks(work, [0, 1], 1, isolate_failures=True,
++                          event=lambda task, state, **kw: events.append(state))
++    assert calls == [0]
++    assert events == ["running"]
++
++
++@pytest.mark.parametrize("transport", ["jsonl", "binary", "isolated"])
++def test_cancelled_worker_never_spawns_a_child(tmp_path, monkeypatch, transport):
++    stop = threading.Event()
++    stop.set()
++    monkeypatch.setattr(process._local, "stop", stop, raising=False)
++    monkeypatch.setattr(process.subprocess, "Popen", lambda *a, **kw: pytest.fail("spawned after cancellation"))
++    with pytest.raises(KeyboardInterrupt, match="cancelled"):
++        if transport == "jsonl":
++            process.run_jsonl(sys.executable, "")
++        elif transport == "binary":
++            process.run_binary(sys.executable, "", tmp_path / "partial.bin")
++        else:
++            process.run_isolated(str, 1)
++
++
++def test_isolated_native_interrupt_without_a_result_is_preserved():
++    with pytest.raises(KeyboardInterrupt, match="interrupted"):
++        process.run_isolated(os._exit, 130)
++
++
++def test_parent_ctrl_c_wakes_coordinator_and_reaps_native_child(tmp_path):
++    import _thread
++
++    marker = tmp_path / "child.pid"
++
++    def work(task):
++        code = f"import os,time; open({str(marker)!r}, 'w').write(str(os.getpid())); time.sleep(30)"
++        process.run_jsonl(sys.executable, "", arguments=("-c", code))
++
++    def interrupt_when_started():
++        deadline = time.monotonic() + 5
++        while not marker.exists() and time.monotonic() < deadline:
++            time.sleep(0.01)
++        if marker.exists():
++            _thread.interrupt_main()
++
++    interrupter = threading.Thread(target=interrupt_when_started, daemon=True)
++    started = time.monotonic()
++    interrupter.start()
++    try:
++        with pytest.raises(KeyboardInterrupt):
++            process.run_tasks(work, [0], 1, isolate_failures=True)
++    finally:
++        interrupter.join(timeout=1)
++    assert time.monotonic() - started < 5
++    assert not process.process_exists(int(marker.read_text()))
++
++
++def isolated_lingering_thread(marker):
++    threading.Thread(target=time.sleep, args=(30,), daemon=False).start()
++    with open(marker, "w") as stream:
++        stream.write(str(os.getpid()))
++    return "result before child shutdown"
++
++
++def test_sibling_interrupt_cancels_isolated_join_after_result(tmp_path):
++    marker = tmp_path / "isolated.pid"
++
++    def work(task):
++        if task == 0:
++            return process.run_isolated(isolated_lingering_thread, str(marker))
++        deadline = time.monotonic() + 5
++        while not marker.exists() and time.monotonic() < deadline:
++            time.sleep(0.01)
++        assert marker.exists(), "isolated worker did not start"
++        time.sleep(0.2)
++        raise subprocess.CalledProcessError(130, ["native"])
++
++    started = time.monotonic()
++    with pytest.raises(KeyboardInterrupt):
++        process.run_tasks(work, [0, 1], 2, isolate_failures=True)
++    assert time.monotonic() - started < 5
++    assert not process.process_exists(int(marker.read_text()))
++
++
++def test_failing_cancel_hook_preserves_interrupt_and_reaps_native_child(tmp_path):
++    marker = tmp_path / "child.pid"
++
++    def work(task):
++        if task == 0:
++            code = f"import os,time; open({str(marker)!r}, 'w').write(str(os.getpid())); time.sleep(30)"
++            process.run_jsonl(sys.executable, "", arguments=("-c", code))
++        else:
++            deadline = time.monotonic() + 5
++            while not marker.exists() and time.monotonic() < deadline:
++                time.sleep(0.01)
++            assert marker.exists(), "native worker did not start"
++            raise KeyboardInterrupt("original cancellation")
++
++    def cancel():
++        raise RuntimeError("cancel hook failed")
++
++    started = time.monotonic()
++    with pytest.raises(KeyboardInterrupt, match="original cancellation") as caught:
++        process.run_tasks(work, [0, 1], 2, isolate_failures=True, cancel=cancel)
++    assert time.monotonic() - started < 5
++    assert any("cancel hook failed" in note for note in caught.value.__notes__)
++    assert not process.process_exists(int(marker.read_text()))
++
++
++@pytest.mark.parametrize("transport", ["jsonl", "binary"])
++def test_native_interrupt_cancels_active_sibling_process(tmp_path, transport):
++    marker = tmp_path / "child.pid"
++    calls, events = [], []
++
++    def work(task):
++        calls.append(task)
++        if task == 0:
++            code = f"import os,time; open({str(marker)!r}, 'w').write(str(os.getpid())); time.sleep(30)"
++            if transport == "jsonl":
++                process.run_jsonl(sys.executable, "", arguments=("-c", code))
++            else:
++                process.run_binary(sys.executable, "", tmp_path / "partial.bin", arguments=("-c", code))
++        else:
++            deadline = time.monotonic() + 5
++            while not marker.exists() and time.monotonic() < deadline:
++                time.sleep(0.01)
++            assert marker.exists(), "sibling did not start"
++            raise subprocess.CalledProcessError(3221225786, ["native"])
++
++    started = time.monotonic()
++    with pytest.raises(KeyboardInterrupt):
++        process.run_tasks(work, [0, 1, 2], 2, isolate_failures=True,
++                          event=lambda task, state, **kw: events.append(state))
++    assert time.monotonic() - started < 5
++    assert sorted(calls) == [0, 1]
++    assert "retrying" not in events and "failed" not in events
++    assert not process.process_exists(int(marker.read_text()))

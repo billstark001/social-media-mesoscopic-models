@@ -1,0 +1,8 @@
+=== RUN   TestRound2StructureHistogramCacheAudit
+    round2_structure_cache_audit_test.go:60: bins=81 epsilon=0.2 q=0 steps=30 whole_histogram_hits=0 nonstationary_histogram_hits=0 unchanged_rows=0/4698
+    round2_structure_cache_audit_test.go:60: bins=81 epsilon=0.2 q=0.02 steps=30 whole_histogram_hits=0 nonstationary_histogram_hits=0 unchanged_rows=0/4698
+    round2_structure_cache_audit_test.go:60: bins=241 epsilon=0.4 q=0 steps=30 whole_histogram_hits=0 nonstationary_histogram_hits=0 unchanged_rows=11020/13978
+    round2_structure_cache_audit_test.go:60: bins=241 epsilon=0.8 q=0 steps=30 whole_histogram_hits=29 nonstationary_histogram_hits=0 unchanged_rows=13978/13978
+--- PASS: TestRound2StructureHistogramCacheAudit (5.86s)
+PASS
+ok  	smp-meso/internal/movingmoment	11.140s

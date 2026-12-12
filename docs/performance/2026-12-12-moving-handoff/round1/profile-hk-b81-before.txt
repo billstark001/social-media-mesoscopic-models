@@ -1,0 +1,44 @@
+File: moving-review.test.exe
+Build ID: C:\Users\zhaoj\AppData\Local\Temp\go-build2309613915\b001\movingmoment.test.exe2026-12-12 18:23:15.8623523 +0900 JST
+Type: cpu
+Time: 2026-12-12 18:23:21 JST
+Duration: 4.29s, Total samples = 4.35s (101.36%)
+Showing nodes accounting for 4.17s, 95.86% of 4.35s total
+Dropped 34 nodes (cum <= 0.02s)
+Showing top 35 nodes out of 57
+      flat  flat%   sum%        cum   cum%
+     1.09s 25.06% 25.06%      1.09s 25.06%  slices.swapRangeCmpFunc[go.shape.struct { smp-meso/internal/movingmoment.IncomingAtom; smp-meso/internal/movingmoment.mantissa float64; smp-meso/internal/movingmoment.scaledMass float64; smp-meso/internal/movingmoment.exponent int }] (inline)
+     1.08s 24.83% 49.89%      2.76s 63.45%  slices.symMergeCmpFunc[go.shape.struct { smp-meso/internal/movingmoment.IncomingAtom; smp-meso/internal/movingmoment.mantissa float64; smp-meso/internal/movingmoment.scaledMass float64; smp-meso/internal/movingmoment.exponent int }]
+     0.59s 13.56% 63.45%      0.59s 13.56%  smp-meso/internal/movingmoment.compressBin.func1
+     0.43s  9.89% 73.33%      0.50s 11.49%  smp-meso/internal/movingmoment.(*compensatedMomentSum).Add (inline)
+     0.26s  5.98% 79.31%      0.37s  8.51%  slices.insertionSortCmpFunc[go.shape.struct { smp-meso/internal/movingmoment.IncomingAtom; smp-meso/internal/movingmoment.mantissa float64; smp-meso/internal/movingmoment.scaledMass float64; smp-meso/internal/movingmoment.exponent int }] (inline)
+     0.20s  4.60% 83.91%      3.94s 90.57%  smp-meso/internal/movingmoment.compressBin
+     0.11s  2.53% 86.44%      0.11s  2.53%  runtime.cgocall
+     0.11s  2.53% 88.97%      1.20s 27.59%  slices.rotateCmpFunc[go.shape.struct { smp-meso/internal/movingmoment.IncomingAtom; smp-meso/internal/movingmoment.mantissa float64; smp-meso/internal/movingmoment.scaledMass float64; smp-meso/internal/movingmoment.exponent int }]
+     0.05s  1.15% 90.11%      0.10s  2.30%  math.Abs (inline)
+     0.05s  1.15% 91.26%      0.05s  1.15%  smp-meso/internal/movingmoment.(*Solver).normalPackets
+     0.03s  0.69% 91.95%      0.03s  0.69%  math.Float64frombits (inline)
+     0.03s  0.69% 92.64%      0.06s  1.38%  math.IsInf (inline)
+     0.03s  0.69% 93.33%      0.04s  0.92%  math.Max (inline)
+     0.03s  0.69% 94.02%      0.03s  0.69%  runtime.memmove
+     0.03s  0.69% 94.71%      0.05s  1.15%  smp-meso/internal/movingmoment.positiveProductParts
+     0.03s  0.69% 95.40%      0.03s  0.69%  smp-meso/internal/movingmoment.targetPhysicalBin (inline)
+     0.02s  0.46% 95.86%      0.18s  4.14%  smp-meso/internal/movingmoment.(*Solver).collectSourcePackets
+         0     0% 95.86%      0.10s  2.30%  internal/syscall/windows/registry.Key.GetMUIStringValue
+         0     0% 95.86%      0.10s  2.30%  internal/syscall/windows/registry.regLoadMUIString
+         0     0% 95.86%      0.03s  0.69%  runtime.findRunnable
+         0     0% 95.86%      0.05s  1.15%  runtime.gopreempt_m (inline)
+         0     0% 95.86%      0.05s  1.15%  runtime.goschedImpl
+         0     0% 95.86%      0.03s  0.69%  runtime.growslice
+         0     0% 95.86%      0.05s  1.15%  runtime.morestack
+         0     0% 95.86%      0.05s  1.15%  runtime.newstack
+         0     0% 95.86%      0.03s  0.69%  runtime.schedule
+         0     0% 95.86%      0.11s  2.53%  runtime/pprof.(*profileBuilder).readMapping
+         0     0% 95.86%      0.11s  2.53%  runtime/pprof.newProfileBuilder
+         0     0% 95.86%      0.11s  2.53%  runtime/pprof.peBuildID
+         0     0% 95.86%      0.11s  2.53%  runtime/pprof.profileWriter
+         0     0% 95.86%      3.13s 71.95%  slices.SortStableFunc[go.shape.[]smp-meso/internal/movingmoment.scaledIncomingAtom,go.shape.struct { smp-meso/internal/movingmoment.IncomingAtom; smp-meso/internal/movingmoment.mantissa float64; smp-meso/internal/movingmoment.scaledMass float64; smp-meso/internal/movingmoment.exponent int }] (inline)
+         0     0% 95.86%      3.13s 71.95%  slices.stableCmpFunc[go.shape.struct { smp-meso/internal/movingmoment.IncomingAtom; smp-meso/internal/movingmoment.mantissa float64; smp-meso/internal/movingmoment.scaledMass float64; smp-meso/internal/movingmoment.exponent int }]
+         0     0% 95.86%      4.18s 96.09%  smp-meso/internal/movingmoment.(*Solver).Step
+         0     0% 95.86%      3.94s 90.57%  smp-meso/internal/movingmoment.(*Solver).collectBinCompressions
+         0     0% 95.86%      3.94s 90.57%  smp-meso/internal/movingmoment.(*Solver).collectBinCompressions.func1 (inline)

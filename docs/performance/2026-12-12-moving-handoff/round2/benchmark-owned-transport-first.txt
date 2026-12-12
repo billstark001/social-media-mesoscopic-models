@@ -1,0 +1,18 @@
+goos: windows
+goarch: amd64
+pkg: smp-meso/numerics
+cpu: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz
+BenchmarkPositiveTransportWorkspace/active2/round1         	     337	    319269 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportWorkspace/active2/mask           	     927	    166882 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportWorkspace/active2/owned          	    1596	     75061 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportWorkspace/active16/round1        	     397	    300277 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportWorkspace/active16/mask          	     663	    184084 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportWorkspace/active16/owned         	    1690	     97471 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportWorkspace/active120/round1       	     165	    768687 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportWorkspace/active120/mask         	     175	    667988 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportWorkspace/active120/owned        	     210	    639955 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportWorkspace/active482/round1       	      73	   2067808 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportWorkspace/active482/mask         	      73	   2107292 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportWorkspace/active482/owned        	      55	   2281040 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	smp-meso/numerics	7.586s

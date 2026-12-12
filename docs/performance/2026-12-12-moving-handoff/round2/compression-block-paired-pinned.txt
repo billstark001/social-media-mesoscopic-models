@@ -1,0 +1,12 @@
+=== RUN   TestRound2PairedCompressionTiming
+    paired_timing_overlay_test.go:25: BLOCKPAIR endpoint/8192 n=24 calls=32 before_ns=1348194 after_ns=1374697 paired_ratio=1.0064 ratio_p10=0.8291 ratio_p90=1.2197
+    paired_timing_overlay_test.go:29: BLOCKPAIR onepass/8192 n=24 calls=64 before_ns=374112 after_ns=345105 paired_ratio=1.1167 ratio_p10=0.9878 ratio_p90=1.3232
+    paired_timing_overlay_test.go:33: BLOCKPAIR compact/normal/8192 n=24 calls=32 before_ns=972603 after_ns=957916 paired_ratio=1.0104 ratio_p10=0.9308 ratio_p90=1.1347
+    paired_timing_overlay_test.go:38: BLOCKPAIR compact/underflow/8192 n=24 calls=16 before_ns=1883825 after_ns=1854400 paired_ratio=0.9988 ratio_p10=0.9248 ratio_p90=1.0937
+    paired_timing_overlay_test.go:25: BLOCKPAIR endpoint/65536 n=24 calls=4 before_ns=9924300 after_ns=9040850 paired_ratio=1.0960 ratio_p10=0.9571 ratio_p90=1.2452
+    paired_timing_overlay_test.go:29: BLOCKPAIR onepass/65536 n=24 calls=16 before_ns=2829038 after_ns=2642044 paired_ratio=1.1092 ratio_p10=1.0103 ratio_p90=1.1557
+    paired_timing_overlay_test.go:33: BLOCKPAIR compact/normal/65536 n=24 calls=4 before_ns=10159425 after_ns=9660275 paired_ratio=1.0468 ratio_p10=0.9515 ratio_p90=1.1625
+    paired_timing_overlay_test.go:48: BLOCKPAIR compact/saved-tail/16378 n=24 calls=16 before_ns=2209938 after_ns=2280125 paired_ratio=0.9809 ratio_p10=0.8784 ratio_p90=1.0220
+--- PASS: TestRound2PairedCompressionTiming (15.59s)
+PASS
+ok  	smp-meso/internal/movingmoment	21.072s

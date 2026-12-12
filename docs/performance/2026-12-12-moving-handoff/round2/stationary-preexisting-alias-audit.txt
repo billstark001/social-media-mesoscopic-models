@@ -1,0 +1,8 @@
+=== RUN   TestStationaryAliasIntroducedBeforeCacheCreation
+    round2_stationary_alias_audit_test.go:29: cache created after preexisting alias: true
+    round2_stationary_alias_audit_test.go:32: cached error=<nil>, forced physical error=node mass 2
+    round2_stationary_alias_audit_test.go:33: cache hid alias-sensitive transport: got <nil>, want node mass 2
+--- FAIL: TestStationaryAliasIntroducedBeforeCacheCreation (0.00s)
+FAIL
+FAIL	smp-meso/internal/movingmoment	5.565s
+FAIL

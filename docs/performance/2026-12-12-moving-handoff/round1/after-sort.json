@@ -1,0 +1,175 @@
+{
+  "binary": "C:\\Users\\zhaoj\\AppData\\Local\\Temp\\moving-perf-20261212\\smp-kinetic-after.exe",
+  "binary_sha256": "57fad944515c62141b183e9e578c73031d370830fcacdef354de529cf3509fb2",
+  "workers": 1,
+  "cases": [
+    {
+      "name": "b81-hk-random-1",
+      "steps": 60,
+      "sha256": "f7311a19b6c2bedff07d15deddd77b387b1a2d732abb186f2ecdf92286fe9d2d",
+      "timings": [
+        {
+          "native": 7.7792051,
+          "wall": 7.8593521999991935
+        }
+      ],
+      "matches_baseline": true
+    },
+    {
+      "name": "b81-hk-opinion_random-4",
+      "steps": 60,
+      "sha256": "3e0d1eef650e187490f00df6b4c34a861a4d1a47afd7d610e79681b65edff102",
+      "timings": [
+        {
+          "native": 8.2932989,
+          "wall": 8.35819520000041
+        }
+      ],
+      "matches_baseline": true
+    },
+    {
+      "name": "b81-hk-structure_random_l0-4",
+      "steps": 60,
+      "sha256": "2181686e110ace8a43cc09be737c14d9aaabd2d9687952517bb2a505a54d9f9c",
+      "timings": [
+        {
+          "native": 7.9242447,
+          "wall": 7.990592699999979
+        }
+      ],
+      "matches_baseline": true
+    },
+    {
+      "name": "b81-deffuant-random-1",
+      "steps": 60,
+      "sha256": "306e6c96b6f106af9a5a24c822a9d0c905cce1f93bdf9122993d61572efac270",
+      "timings": [
+        {
+          "native": 2.0674856,
+          "wall": 2.1259024999999383
+        }
+      ],
+      "matches_baseline": true
+    },
+    {
+      "name": "b81-deffuant-opinion_random-4",
+      "steps": 60,
+      "sha256": "5cde624a085e43955f1368d88da83dd584f7afe2e7350fad357fd3393777ef90",
+      "timings": [
+        {
+          "native": 2.083643,
+          "wall": 2.144247499998528
+        }
+      ],
+      "matches_baseline": true
+    },
+    {
+      "name": "b81-deffuant-structure_random_l0-4",
+      "steps": 60,
+      "sha256": "5c3bbf362731ad66b95aedbf32fef263895bb40f4e9e89bc1b58e4e07880b492",
+      "timings": [
+        {
+          "native": 2.132283,
+          "wall": 2.18874710000091
+        }
+      ],
+      "matches_baseline": true
+    },
+    {
+      "name": "b241-hk-uniform-e02",
+      "steps": 10,
+      "sha256": "055bcb12f1b6a274e387f6ff3897298713495cd04fe3c28d2bb2b0e0929c5eec",
+      "timings": [
+        {
+          "native": 5.4029048,
+          "wall": 5.552623400000812
+        }
+      ],
+      "matches_baseline": true
+    },
+    {
+      "name": "b41-hk-opinion4-long",
+      "steps": 2000,
+      "sha256": "1e94d16d527bf38585800e822b82c30dc6d94a01ab25cddd6344321a83000bc0",
+      "timings": [
+        {
+          "native": 88.7843887,
+          "wall": 88.83531989999938
+        }
+      ],
+      "matches_baseline": true
+    },
+    {
+      "name": "b241-saved-e0.4-frame1",
+      "steps": 5,
+      "sha256": "e16b9094c0424740912e27445ddd2254b3fa7de9797e4042d2c1d96b75dda8f0",
+      "timings": [
+        {
+          "native": 4.6413294,
+          "wall": 4.838153500000772
+        }
+      ],
+      "matches_baseline": true
+    },
+    {
+      "name": "b241-saved-e0.4-frame3",
+      "steps": 5,
+      "sha256": "b50564ba2454970e3403bb2a25bc698630b1b1f78dce09e76ebb00b9e55d4eea",
+      "timings": [
+        {
+          "native": 0.270841,
+          "wall": 0.35015690000000177
+        }
+      ],
+      "matches_baseline": true
+    },
+    {
+      "name": "b241-saved-e0.4-frame-1",
+      "steps": 5,
+      "sha256": "0d6574c11f0934657ae8d83d239ddf1cb1b281b3d0ff93f9a93dc9a453c3a1b9",
+      "timings": [
+        {
+          "native": 0.2776998,
+          "wall": 0.36935579999953916
+        }
+      ],
+      "matches_baseline": true
+    },
+    {
+      "name": "b241-saved-e0.8-frame1",
+      "steps": 5,
+      "sha256": "a5ecfb842805d0a65df3a2b1c1f8fe13ffb2f317ad97baad163ba20d4bebbb48",
+      "timings": [
+        {
+          "native": 7.4030393,
+          "wall": 7.756584800001292
+        }
+      ],
+      "matches_baseline": true
+    },
+    {
+      "name": "b241-saved-e0.8-frame3",
+      "steps": 5,
+      "sha256": "c3841a6de9f45cbe36198101b21e59da2ca54c352ca4e89e2643a20ec68bfd9c",
+      "timings": [
+        {
+          "native": 0.1143304,
+          "wall": 0.2158737999998266
+        }
+      ],
+      "matches_baseline": true
+    },
+    {
+      "name": "b241-saved-e0.8-frame-1",
+      "steps": 5,
+      "sha256": "eda196bec82e25a777cf775801de10609ce129cd451819d3699e5f6adf7e897f",
+      "timings": [
+        {
+          "native": 0.1049278,
+          "wall": 0.20006260000081966
+        }
+      ],
+      "matches_baseline": true
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "binary": "C:\\Users\\zhaoj\\AppData\\Local\\Temp\\moving-perf-20261212\\smp-kinetic-before.exe",
+  "binary_sha256": "5756a763d784774d3286a0e627653a75dbbcd30659e49e7c99d6229901988b1f",
+  "cases": [
+    {
+      "name": "b81-hk-random-1",
+      "steps": 60,
+      "sha256": "f7311a19b6c2bedff07d15deddd77b387b1a2d732abb186f2ecdf92286fe9d2d",
+      "timings": [
+        {
+          "native": 23.0316133,
+          "wall": 23.122822799999994
+        }
+      ]
+    },
+    {
+      "name": "b81-hk-opinion_random-4",
+      "steps": 60,
+      "sha256": "3e0d1eef650e187490f00df6b4c34a861a4d1a47afd7d610e79681b65edff102",
+      "timings": [
+        {
+          "native": 19.7884195,
+          "wall": 19.863424600000144
+        }
+      ]
+    },
+    {
+      "name": "b81-hk-structure_random_l0-4",
+      "steps": 60,
+      "sha256": "2181686e110ace8a43cc09be737c14d9aaabd2d9687952517bb2a505a54d9f9c",
+      "timings": [
+        {
+          "native": 19.2379181,
+          "wall": 19.307834999999614
+        }
+      ]
+    },
+    {
+      "name": "b81-deffuant-random-1",
+      "steps": 60,
+      "sha256": "306e6c96b6f106af9a5a24c822a9d0c905cce1f93bdf9122993d61572efac270",
+      "timings": [
+        {
+          "native": 2.1849659,
+          "wall": 2.248064699999304
+        }
+      ]
+    },
+    {
+      "name": "b81-deffuant-opinion_random-4",
+      "steps": 60,
+      "sha256": "5cde624a085e43955f1368d88da83dd584f7afe2e7350fad357fd3393777ef90",
+      "timings": [
+        {
+          "native": 2.1444793,
+          "wall": 2.2064947999988362
+        }
+      ]
+    },
+    {
+      "name": "b81-deffuant-structure_random_l0-4",
+      "steps": 60,
+      "sha256": "5c3bbf362731ad66b95aedbf32fef263895bb40f4e9e89bc1b58e4e07880b492",
+      "timings": [
+        {
+          "native": 2.1925412,
+          "wall": 2.2571613999989495
+        }
+      ]
+    },
+    {
+      "name": "b241-hk-uniform-e02",
+      "steps": 10,
+      "sha256": "055bcb12f1b6a274e387f6ff3897298713495cd04fe3c28d2bb2b0e0929c5eec",
+      "timings": [
+        {
+          "native": 10.6800808,
+          "wall": 10.831689100001313
+        }
+      ]
+    },
+    {
+      "name": "b241-saved-e0.4-frame1",
+      "steps": 5,
+      "sha256": "e16b9094c0424740912e27445ddd2254b3fa7de9797e4042d2c1d96b75dda8f0",
+      "timings": [
+        {
+          "native": 7.4190509,
+          "wall": 7.629244699999617
+        }
+      ]
+    },
+    {
+      "name": "b241-saved-e0.4-frame3",
+      "steps": 5,
+      "sha256": "b50564ba2454970e3403bb2a25bc698630b1b1f78dce09e76ebb00b9e55d4eea",
+      "timings": [
+        {
+          "native": 0.4320716,
+          "wall": 0.5120642000001681
+        }
+      ]
+    },
+    {
+      "name": "b241-saved-e0.4-frame-1",
+      "steps": 5,
+      "sha256": "0d6574c11f0934657ae8d83d239ddf1cb1b281b3d0ff93f9a93dc9a453c3a1b9",
+      "timings": [
+        {
+          "native": 0.4292671,
+          "wall": 0.5185342999993736
+        }
+      ]
+    },
+    {
+      "name": "b241-saved-e0.8-frame1",
+      "steps": 5,
+      "sha256": "a5ecfb842805d0a65df3a2b1c1f8fe13ffb2f317ad97baad163ba20d4bebbb48",
+      "timings": [
+        {
+          "native": 8.1035284,
+          "wall": 8.343731000000844
+        }
+      ]
+    },
+    {
+      "name": "b241-saved-e0.8-frame3",
+      "steps": 5,
+      "sha256": "c3841a6de9f45cbe36198101b21e59da2ca54c352ca4e89e2643a20ec68bfd9c",
+      "timings": [
+        {
+          "native": 0.0804972,
+          "wall": 0.14322100000026694
+        }
+      ]
+    },
+    {
+      "name": "b241-saved-e0.8-frame-1",
+      "steps": 5,
+      "sha256": "eda196bec82e25a777cf775801de10609ce129cd451819d3699e5f6adf7e897f",
+      "timings": [
+        {
+          "native": 0.0783646,
+          "wall": 0.14109239999925194
+        }
+      ]
+    }
+  ]
+}

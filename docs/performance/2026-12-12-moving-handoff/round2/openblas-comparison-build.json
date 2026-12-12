@@ -1,0 +1,138 @@
+{
+  "receipt": "G:\\theory-main-figures\\20261212-moving-b241-1g\\native\\openblas\\manifest.json",
+  "receipt_sha256": "3260ed282b3737237d61766256753cf69d84faf460acd67f5b5a87c1ccf7df23",
+  "verified_files": {
+    "bin/libgcc_s_seh-1.dll": {
+      "sha256": "3776dae2a0a196651bc9a5f3e79cfdebcf7a63c7ac522a9b2f9b1604996e1e1b",
+      "bytes": 149364
+    },
+    "bin/libgfortran-5.dll": {
+      "sha256": "ffcc606500a98da350e2d35ea913d1b2a86036bffa79e56009e11e3cd01b07c3",
+      "bytes": 3787505
+    },
+    "bin/libgomp-1.dll": {
+      "sha256": "5618c32eba0b9ccb7c9896435e0d51dd53c958f001887323a79d7303ef10396a",
+      "bytes": 328152
+    },
+    "bin/libopenblas.dll": {
+      "sha256": "336e3f763e7564568f3db155d7426e0095a6bf3e8dce15de81e3b3bcade1054a",
+      "bytes": 44335329
+    },
+    "bin/libquadmath-0.dll": {
+      "sha256": "f0eb395863fed82e9ed0c3c8ca2d3dff6e683e3421fa26eae0feeb3f8eee930b",
+      "bytes": 413359
+    },
+    "bin/libwinpthread-1.dll": {
+      "sha256": "8bae70b50fdaa09be4e31d45b7ed1fb4717d0e11f5c4343cbab90617fcb9b67e",
+      "bytes": 71775
+    },
+    "lib/libopenblas.dll.a": {
+      "sha256": "4f229c970db7422538c0cde8a18a0a4ebafbec4176b8c1bd957f23eb7b1ba781",
+      "bytes": 9690908
+    }
+  },
+  "openblas_config": "OpenBLAS 0.3.34 DYNAMIC_ARCH NO_AFFINITY USE_OPENMP SkylakeX MAX_THREADS=64",
+  "openblas_threads": 1,
+  "integer_abi": "LP64",
+  "binaries": {
+    "round1": {
+      "path": "C:\\Users\\zhaoj\\AppData\\Local\\Temp\\moving-perf-20261212\\openblas-round2\\bin\\smp-kinetic-round1-openblas.exe",
+      "sha256": "7f3f58b10ac3ed70ec02fdf7b4aba2a40bfc5d6c532daa0c05c656cade198793"
+    },
+    "new": {
+      "path": "C:\\Users\\zhaoj\\AppData\\Local\\Temp\\moving-perf-20261212\\openblas-round2\\bin\\smp-kinetic-new-openblas.exe",
+      "sha256": "f967350672176c542bc1e0e3346f9ad76fc4674cf458e4f1bf56d6a5582747e0"
+    }
+  },
+  "new_sources": {
+    "trajectory\\terminal.go": "5f890f2536a4b4fc0fba3a04b31b102a724f351c159416ca4f84eb73d15bbcdd",
+    "trajectory\\cursor.go": "ad62559d5cf2e8e4d97a4bac3b4f7f1ed009da483dd2c429cd9f38cb8fa290f5",
+    "tests\\testdata\\scheduler_fixture.go": "9e267ba5a691490d9f3564327aab5da0b7ef5449a10a752e3e859fd0fd4a3e35",
+    "ensemble\\terminal.go": "a433d5d8a75b9efeb8d0deb20247338bf18070b0fe63a76ee05abbcdb4e4b0d3",
+    "ensemble\\run.go": "ad9e2cb2d064d3b4be07a53a033626ac1ab7eb81eb01be6dd1ec9fd97ee1194a",
+    "ensemble\\paths.go": "809c1ad2fc5a44ad93c782affec74854a5685ab34db8d9739e954768e96f7c3f",
+    "ensemble\\interval.go": "fa3a1a14427ec0ff73a26d4368c291156e6b1dadb01c22d9ace799323f4a647e",
+    "protocol\\projection.go": "31c813c63728f6608ff68a479c6eff7c2d829607182384e4e34aadfe931ac202",
+    "protocol\\jsonl.go": "db39a6171fc5c37d04009ea9bb1a9315cdeb4697d9a6fa7116007f5919358cec",
+    "protocol\\array.go": "e87ef5f19dc325caec5f85f3ffd83a512fc174399b73b373b8ca843c0806f606",
+    "config\\config.go": "9b2b869ee96ee8eb058661fe32df56cc9dcc7bd8c943c744827ffb82c58e2642",
+    "lifted\\step.go": "4f446413732eab80d764c036c8674b82d9e5366400d27628fdd24f5c571434b7",
+    "lifted\\state.go": "7729bd06b5dc6259d06422571d86cb0ee152066699e7b2a4b58cd0351ebef9a3",
+    "lifted\\recommender.go": "86e58c5d4ad611932294e9dcc7db0e366c9ee48e929c995bfbcdc5d2ab32c46a",
+    "lifted\\layerplan.go": "381a0796546615827a6742066f7707eb16397bcbd140c4a533aff6e242a55080",
+    "lifted\\fastslow.go": "9a1a8f3104d6e48384cd4a4749c4b7af27d4165824cd990de8a78382313a9f17",
+    "lifted\\dynamics.go": "7f6a8cc93bebce1249e15a7425485d9e4bf1986dcddc69837b4c57c7a566eaac",
+    "lifted\\deterministic.go": "6cb5d45057064b1a0b2fe2780db9600bcbbc0f4e2a67d9b8eca6667484ef262d",
+    "paired\\config.go": "5d2c9f44c4e795828132c4ef354dabf7875a2d904ffe96a9587c79d68bb0ceab",
+    "paired\\run.go": "90ad59f0b33adfa424d85eeeea0b4fbd38a5b043eea0456ad8e7476362e36891",
+    "paired\\snapshots.go": "93dbf25f3f6c409110b510c8c6186b41bdf085e3641546657546618de886dc54",
+    "terminal\\classifier.go": "a728197833e96362120398093b418cc780d2164271ffdcb1cb8cc4d949fb036c",
+    "numerics\\backend_netlib.go": "a026259be18239625f8557b7d94225319b7ae970b82a308bac444a7317fead36",
+    "numerics\\backend_lapack_native.go": "cb57a1817506f4493c9d6390338b2661f5cbc91562e1ca48670607507ba6758f",
+    "numerics\\backend_accelerate_unsupported.go": "bbd1825b9f3518e2bd43db6be6885227d3909d5949bc10a6dafa991e83c78445",
+    "numerics\\backend_accelerate.go": "e6cadd273777787392175cd715fc985f11c735174d854c7995771ca8dd0c2d67",
+    "numerics\\backend.go": "ec7ed20f90a841d9a95041f8eb264a8f24dff8a25cb230eacbe345305138bbba",
+    "numerics\\backend_sparse.go": "4f4b8b4f6422fc0afa4e6e51a09ca4fbf72833152d144eef4e6cbe19a616c77a",
+    "numerics\\backend_purego.go": "f6e6bca51909afbaa327b8ff154ca1b5c63dba86e1c23ddcba2be149d7894156",
+    "numerics\\backend_openblas.go": "438557be2ea4776c4a4b0196721538ce5199ccfad7b5f552671b708a48600715",
+    "numerics\\gram.go": "d19b2339308f45fbc719e66a4255e8f9e97005c48024dbd19f12affbf309837f",
+    "numerics\\normal_quadrature.go": "541753933ac43d1ae0e400981dabf10f3f27b297b3fc759080700dcba0eb81dd",
+    "numerics\\tridiagonal.go": "d2a124d0ec46ad31be1b524cc54a58d3dd4ec1f4d073b8f35e92d0a49fc3cf20",
+    "numerics\\sparse_transport.go": "8b78a1b6e4e7cd244faec52222989eccd4fa8d1fce0b26c917a91087e65d7ff4",
+    "numerics\\sparse_gram.go": "e18400e4a90606c3cf889dd851917885836be580e6b5379f7134f93f3b40ed5e",
+    "numerics\\size.go": "53cba0f840420fffbd947c6cfdfa4fb05c146ad8b8775d2448ad055d18271cc9",
+    "numerics\\request_budget.go": "9f84175bbd0355d818becd571b8b036dc8e76f00ea5f9b0e2d925dbc6fd20ada",
+    "numerics\\probability.go": "b8067a00d8d8ba7eb727bf01eb95f52188c0f4f576ba6b25d7d6c88bc0290b3d",
+    "numerics\\positive_transport_workspace.go": "75712dce0f77de0a68b75451baae03105074b97fd02ea9549cdae2c4e32a262d",
+    "numerics\\positive_transport.go": "acc3d892654b6e58cb2c36ee410710f81e3efdc49ab829c13bc6edce9ac43e82",
+    "numerics\\parallel.go": "a9750cf3850105629b8a6fdedd634221932703e6daa529b78ea19df3b200a684",
+    "command\\command.go": "6587f253ec47463f33cf136971bfa9253f1fb2dd5b688766c4656783459e9957",
+    "kinetic\\util.go": "6f06abb2e470034ea28aa2cf719a9e41841d4c381f2892183e711cf39cf83204",
+    "kinetic\\transition.go": "d07ea2e544dbac19a35800356460d93ba40bfcf6e297e27c13e5bd948129c22e",
+    "kinetic\\stopping.go": "3a7c6e1304b42b4ece65a39b3ee57d5899edc9d2b9548ac526a887b24bad4333",
+    "cmd\\smp-lifted\\main.go": "dfd78b17a51a1f14ec73828c521e493a4782c87a4a06ab9b023d2da146f21068",
+    "kinetic\\moving_inspection.go": "da7f3cd20102abf8e135f1b4c5952f200012613d2fbe69733b413bc83bf2c6ff",
+    "kinetic\\moving_budget.go": "4beab228d8cf0ee253508ebdf1b2e5ab5c440fc9709a64397a43ec6c5a425809",
+    "kinetic\\moving.go": "e7d86cf2c9a048bca30355e525ca5fc51d5263a842f764d376653f709227e84f",
+    "kinetic\\moments.go": "b90a78bd2e29ffb46a0f03b4ac8afe61f4946bce49016f8c57f18678debe3819",
+    "kinetic\\inspection_workspace.go": "0ec1f69439eaf62861b130045662d01b98b68f9c04b77e9f52deb9ddd5839564",
+    "kinetic\\inspection.go": "81427e68c4b968bf335da508bebb8e6fe3aa1c6fdd353f3c54987c6409ab4dd0",
+    "kinetic\\grid.go": "6c3bdcbae04aaa1cb0faf26eb25a6102c275b8ca7ba0db76a77173f27a5f9bb2",
+    "kinetic\\fields.go": "f0748c9174ba9bd85aa44c5d4b1c5aee200676139d464b272c0d4d90a67e6868",
+    "kinetic\\execution.go": "e261f0f19a2ad2fa24881c74bf9b836ca9f10276d3d64527a88a7b2a3d3c4b42",
+    "kinetic\\config.go": "6b779580ff91ff2ccea5dc8de858b28698919f0ef54fabc3e6e9131aedbd62cf",
+    "kinetic\\recommender.go": "2f7df2a817b52c677ca610d939dfa35efa4441c9944af9111579afdc2797d8e6",
+    "kinetic\\progress.go": "c1ab4ac1b60a2906a22df5798e295364faf3aaaae4665b87b8e8f4548fcd11f5",
+    "kinetic\\opinion.go": "0913d387a9627a9828056730dd4ff645f0796c60dce15f06206f052762e830e3",
+    "kinetic\\moving_types.go": "79fcd634d3b3b8e9e2765c8306f9ddb6f667a0f6db73b9a67dcb97e07cd5e6b6",
+    "cmd\\smp-transfer\\main.go": "40d5e0f5e57cf747672c564eedb2933198467dc81ce603763dac0fa3e541e285",
+    "kinetic\\moving_snapshots.go": "d337cbfddbe8fb46bff23ba3511597e66b530ce77e0db9e22ace2a6e9a101300",
+    "kinetic\\record_schedule.go": "df4f3a4780bc5fd0559015c0bdf77b5f264dae93729732a0ad4294cb952c5a04",
+    "kinetic\\solver.go": "6fe47c4c8024ecbe92f2eaff16d6ff69672a763307852b471bc7b21487e94397",
+    "kinetic\\snapshots.go": "35a270f9c33ee3a4708eb2f5df6618c72c05f0a7b4670786262e158eab01bcc1",
+    "kinetic\\state.go": "634e7b40867cb805b05bbd5afb2b7c0ab24e9f4aa4c3443bf1345b9964394a36",
+    "internal\\stopcontrol\\controller.go": "49d3648a1cb004f2c88e5dd1b257dde494cbdca1b54db123c2ff465bdd3020a0",
+    "cmd\\smp-kinetic\\main.go": "a7b3163440f410a36f028887f27a8c6a05f3885a65b0c4b667f39efe143ce0bc",
+    "kinetic\\statistics\\plan.go": "42ca1aaa6e8dca9ea0661e318b5bc47c3b65b3179c8b2455f8ccf77ae13d4dcc",
+    "kinetic\\statistics\\interaction.go": "1f5767d36a36f35bb155eeb8239c904d9b282e6ab632bdef3cb9588d67555eb1",
+    "internal\\movingmoment\\incoming_sort.go": "51bec2dff97c0df2fa14b04ccd2631468cfce607afdf15644ce94fadc5b2d417",
+    "internal\\movingmoment\\compression_workspace.go": "a21455a4976b79f27921a639163cff4a50af7fe15543d0fbf7466f1f419c2078",
+    "internal\\movingmoment\\compression.go": "056e8ec17816f2efe61d24c469bf0ab4c2075b4ca7fe47b466a0ebdebe335172",
+    "internal\\movingmoment\\inspection.go": "0f9dcfcd17c47d65b4c547c250438c4259dede89d3a09b71070c70b9bb10e7cc",
+    "internal\\movingmoment\\initial.go": "63e9080a66f58e372602d32760d2a8925d5fab4a22be80bf89f5694bc5cbd7b5",
+    "internal\\movingmoment\\kernel.go": "523911a43fcea041d757a013383fe9b3cdd487cb507f3094544fc62851eabe58",
+    "internal\\movingmoment\\linear_hull.go": "840c65a1c98f18649cbefd68134aa8e2e4b6deb7914185a5fc0952f02b8f2eda",
+    "internal\\movingmoment\\observations.go": "fea3f837d2f7d2aa4bf3f2d584c4ce67b1bafac60504c56050c3f7235dfdc9ad",
+    "internal\\movingmoment\\moments.go": "76c895c3e1ba396b835318e69cd621d6153d3c068581c9ae2f2d0318d75dde62",
+    "internal\\movingmoment\\model_extensions.go": "3a0fc450e02e0797d3aacd79a2dfba8d02995b3bb190e995633c23f78fe47192",
+    "internal\\movingmoment\\parallel_bins.go": "4d4a4a0868bd0a38aa3a8408f713bffca3e2cfb3e1f54892f1c30b61e5f80a0b",
+    "internal\\movingmoment\\rewiring.go": "64a231630a731a630e95c5148825897a197c31892c6b25311c2818cc6facc2d3",
+    "internal\\movingmoment\\underflow.go": "8495678a314b69000346d5724a52a69ebcbf45502f8c3b3dc1d982378bcfa1e0",
+    "internal\\movingmoment\\stopping.go": "0d53e5d71654c6829fdc8721d84d21ed40eff15835dd1402f7ced8a1d3d12387",
+    "internal\\movingmoment\\stationary_step.go": "3fea3c33ecec9bfd3eaa30168c98f6cdf1f611d115c0fef2bbb032482ce4ff1d",
+    "internal\\movingmoment\\state.go": "7026aa7ba1c6ea0bb0f78738f9ef2aaea11442c3a110e5d84c0c9aa6b628de5e",
+    "internal\\movingmoment\\source_mean.go": "0400ddc91b365f1bb934a4416e98a06b78c8050cab769a074163d767afa46e35"
+  },
+  "new_source_directory": "C:\\Users\\zhaoj\\AppData\\Local\\Temp\\moving-perf-20261212\\round2-b",
+  "verified_baseline_file_count": 169
+}

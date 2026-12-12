@@ -98,7 +98,7 @@ func (s *Solver) PrepareStructureScores() error {
 	}
 	// Numerical execution is shared; histogram construction and its physical
 	// normalization remain part of this representation.
-	numerics.RowGram(s.structureScores, s.structureHistogram, n, bins)
+	numerics.SparseRowGram(s.structureScores, s.structureHistogram, n, bins)
 	for _, score := range s.structureScores {
 		if score < 0 || math.IsNaN(score) || math.IsInf(score, 0) {
 			return fmt.Errorf("invalid structural overlap")

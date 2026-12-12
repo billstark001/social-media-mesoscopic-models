@@ -1,0 +1,70 @@
+{
+  "source_task": "measure_1fdeef6b10c7774dc778",
+  "parameters": {
+    "dynamics": "hk",
+    "recommender": "random",
+    "epsilon": 0.2,
+    "alpha": 0.02,
+    "ratio": 0.0,
+    "degree": 15,
+    "recommendations": 10,
+    "bins": 241,
+    "population": 500,
+    "dt": 1.0,
+    "horizon": 0.2,
+    "record_tau": 0.1,
+    "steepness": 1.0,
+    "opinion_tolerance": 0.4,
+    "quadrature": 33,
+    "opinion_method": "measure_moving",
+    "moving_representation_version": "moving_moment_v1",
+    "moving_supports_per_bin": 2,
+    "moving_hk_closure": "finite_count_gaussian",
+    "moving_structure_mode": "histogram_l0"
+  },
+  "steps": 10,
+  "runs": [
+    {
+      "label": "before",
+      "iteration": 0,
+      "native_seconds": 9.08332,
+      "raw_sha256": "b15271e8e3a59fb4b010d016da26c063017f5689edd2f965c7158742af5925d4",
+      "binary_sha256": "5756a763d784774d3286a0e627653a75dbbcd30659e49e7c99d6229901988b1f"
+    },
+    {
+      "label": "after",
+      "iteration": 0,
+      "native_seconds": 4.5454953,
+      "raw_sha256": "b15271e8e3a59fb4b010d016da26c063017f5689edd2f965c7158742af5925d4",
+      "binary_sha256": "499c158414645fbf46ca96896c97ccce880f78d28b9affdbc42492d1bfc10004"
+    },
+    {
+      "label": "after",
+      "iteration": 1,
+      "native_seconds": 5.4290692,
+      "raw_sha256": "b15271e8e3a59fb4b010d016da26c063017f5689edd2f965c7158742af5925d4",
+      "binary_sha256": "499c158414645fbf46ca96896c97ccce880f78d28b9affdbc42492d1bfc10004"
+    },
+    {
+      "label": "before",
+      "iteration": 1,
+      "native_seconds": 9.7298373,
+      "raw_sha256": "b15271e8e3a59fb4b010d016da26c063017f5689edd2f965c7158742af5925d4",
+      "binary_sha256": "5756a763d784774d3286a0e627653a75dbbcd30659e49e7c99d6229901988b1f"
+    },
+    {
+      "label": "before",
+      "iteration": 2,
+      "native_seconds": 9.0575212,
+      "raw_sha256": "b15271e8e3a59fb4b010d016da26c063017f5689edd2f965c7158742af5925d4",
+      "binary_sha256": "5756a763d784774d3286a0e627653a75dbbcd30659e49e7c99d6229901988b1f"
+    },
+    {
+      "label": "after",
+      "iteration": 2,
+      "native_seconds": 4.1056804,
+      "raw_sha256": "b15271e8e3a59fb4b010d016da26c063017f5689edd2f965c7158742af5925d4",
+      "binary_sha256": "499c158414645fbf46ca96896c97ccce880f78d28b9affdbc42492d1bfc10004"
+    }
+  ]
+}

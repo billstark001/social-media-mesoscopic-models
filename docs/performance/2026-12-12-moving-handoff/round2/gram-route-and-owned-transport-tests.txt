@@ -1,0 +1,10 @@
+=== RUN   TestPositiveTransportWorkspaceRepeatedDirtyBuffersAndSizeChanges
+--- PASS: TestPositiveTransportWorkspaceRepeatedDirtyBuffersAndSizeChanges (0.03s)
+=== RUN   TestPositiveTransportWorkspaceRetainsUnderflowAndInvalidIncoming
+--- PASS: TestPositiveTransportWorkspaceRetainsUnderflowAndInvalidIncoming (0.00s)
+=== RUN   TestSparseGramRouteCandidateBits
+--- PASS: TestSparseGramRouteCandidateBits (4.03s)
+=== RUN   TestSparseGramRouteCandidateFallbacks
+--- PASS: TestSparseGramRouteCandidateFallbacks (0.00s)
+PASS
+ok  	smp-meso/numerics	9.879s

@@ -1,0 +1,72 @@
+[
+  {
+    "Name": "B81-random-uniform",
+    "Steps": 60,
+    "EligibleBins": 4860,
+    "EligiblePackets": 56142720,
+    "SameLengthBins": 1843,
+    "HitBins": 0,
+    "HitPackets": 0,
+    "ColdBins": 81,
+    "LengthChanges": 2936,
+    "OrderFailures": 1843,
+    "TieFailures": 0,
+    "CheckedIndices": 26396
+  },
+  {
+    "Name": "B241-random-uniform",
+    "Steps": 30,
+    "EligibleBins": 7230,
+    "EligiblePackets": 83520960,
+    "SameLengthBins": 3070,
+    "HitBins": 0,
+    "HitPackets": 0,
+    "ColdBins": 241,
+    "LengthChanges": 3919,
+    "OrderFailures": 3070,
+    "TieFailures": 0,
+    "CheckedIndices": 41046
+  },
+  {
+    "Name": "B81-opinion4-uniform",
+    "Steps": 60,
+    "EligibleBins": 4860,
+    "EligiblePackets": 56142720,
+    "SameLengthBins": 2373,
+    "HitBins": 0,
+    "HitPackets": 0,
+    "ColdBins": 81,
+    "LengthChanges": 2406,
+    "OrderFailures": 2373,
+    "TieFailures": 0,
+    "CheckedIndices": 6859
+  },
+  {
+    "Name": "B241-opinion4-uniform",
+    "Steps": 30,
+    "EligibleBins": 7230,
+    "EligiblePackets": 83520960,
+    "SameLengthBins": 3847,
+    "HitBins": 0,
+    "HitPackets": 0,
+    "ColdBins": 241,
+    "LengthChanges": 3142,
+    "OrderFailures": 3847,
+    "TieFailures": 0,
+    "CheckedIndices": 9957
+  },
+  {
+    "Name": "B241-random-saved-positive-tail",
+    "Steps": 80,
+    "EligibleBins": 4080,
+    "EligiblePackets": 10119840,
+    "SameLengthBins": 4029,
+    "HitBins": 3318,
+    "HitPackets": 2040096,
+    "ColdBins": 51,
+    "LengthChanges": 0,
+    "OrderFailures": 498,
+    "TieFailures": 213,
+    "CheckedIndices": 2777270
+  }
+]

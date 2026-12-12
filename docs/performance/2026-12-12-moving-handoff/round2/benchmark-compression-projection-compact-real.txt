@@ -1,0 +1,34 @@
+goos: windows
+goarch: amd64
+pkg: smp-meso/internal/movingmoment
+cpu: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz
+BenchmarkRound2CompactSavedBin/epsilon0.4/records16378/record48         	     241	   2451346 ns/op	    5104 B/op	       7 allocs/op
+BenchmarkRound2CompactSavedBin/epsilon0.4/records16378/record48         	     235	   2806283 ns/op	    5220 B/op	       7 allocs/op
+BenchmarkRound2CompactSavedBin/epsilon0.4/records16378/recompute32      	     204	   2708156 ns/op	    4639 B/op	       7 allocs/op
+BenchmarkRound2CompactSavedBin/epsilon0.4/records16378/recompute32      	     232	   2270247 ns/op	    4150 B/op	       7 allocs/op
+BenchmarkRound2CompactSavedBin/epsilon0.4/records16378/scratch32        	     279	   2097584 ns/op	    3549 B/op	       7 allocs/op
+BenchmarkRound2CompactSavedBin/epsilon0.4/records16378/scratch32        	     217	   2590403 ns/op	    4396 B/op	       7 allocs/op
+BenchmarkRound2CompactSavedBin/epsilon0.8/records66/record48            	   59778	     10184 ns/op	     168 B/op	       4 allocs/op
+BenchmarkRound2CompactSavedBin/epsilon0.8/records66/record48            	   86772	      7088 ns/op	     168 B/op	       4 allocs/op
+BenchmarkRound2CompactSavedBin/epsilon0.8/records66/recompute32         	   85671	      8474 ns/op	     168 B/op	       4 allocs/op
+BenchmarkRound2CompactSavedBin/epsilon0.8/records66/recompute32         	   81254	      7779 ns/op	     168 B/op	       4 allocs/op
+BenchmarkRound2CompactSavedBin/epsilon0.8/records66/scratch32           	   76365	      7334 ns/op	     168 B/op	       4 allocs/op
+BenchmarkRound2CompactSavedBin/epsilon0.8/records66/scratch32           	   67774	      8187 ns/op	     168 B/op	       4 allocs/op
+BenchmarkRound2EndpointProjection/count=8192/endpoint=false             	     588	    934610 ns/op	   11084 B/op	      15 allocs/op
+BenchmarkRound2EndpointProjection/count=8192/endpoint=false             	     618	   1045178 ns/op	   11040 B/op	      15 allocs/op
+BenchmarkRound2EndpointProjection/count=8192/endpoint=true              	     583	    969560 ns/op	   11092 B/op	      15 allocs/op
+BenchmarkRound2EndpointProjection/count=8192/endpoint=true              	     658	    927297 ns/op	   10988 B/op	      15 allocs/op
+BenchmarkRound2EndpointProjection/count=65536/endpoint=false            	      63	  10808087 ns/op	   76841 B/op	      15 allocs/op
+BenchmarkRound2EndpointProjection/count=65536/endpoint=false            	      58	  10052005 ns/op	   82587 B/op	      15 allocs/op
+BenchmarkRound2EndpointProjection/count=65536/endpoint=true             	      66	   8924617 ns/op	   73811 B/op	      15 allocs/op
+BenchmarkRound2EndpointProjection/count=65536/endpoint=true             	      60	   9294520 ns/op	   80174 B/op	      15 allocs/op
+BenchmarkRound2SinglePositionPass/count=8192/fused=false                	    1824	    364588 ns/op	    7330 B/op	      14 allocs/op
+BenchmarkRound2SinglePositionPass/count=8192/fused=false                	    1635	    360742 ns/op	    7355 B/op	      14 allocs/op
+BenchmarkRound2SinglePositionPass/count=8192/fused=true                 	    1870	    400528 ns/op	    7325 B/op	      14 allocs/op
+BenchmarkRound2SinglePositionPass/count=8192/fused=true                 	    1622	    340213 ns/op	    7357 B/op	      14 allocs/op
+BenchmarkRound2SinglePositionPass/count=65536/fused=false               	     194	   3078928 ns/op	   23353 B/op	      14 allocs/op
+BenchmarkRound2SinglePositionPass/count=65536/fused=false               	     184	   2958660 ns/op	   24236 B/op	      14 allocs/op
+BenchmarkRound2SinglePositionPass/count=65536/fused=true                	     194	   2638740 ns/op	   23353 B/op	      14 allocs/op
+BenchmarkRound2SinglePositionPass/count=65536/fused=true                	     222	   2778135 ns/op	   21305 B/op	      14 allocs/op
+PASS
+ok  	smp-meso/internal/movingmoment	29.948s

@@ -1,0 +1,46 @@
+goos: windows
+goarch: amd64
+pkg: smp-meso/internal/movingmoment
+cpu: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz
+BenchmarkRound2SortThresholds/B81/evolved0/limit8         	     638	    200076 ns/op	     11702 records	     308 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved0/limit8         	     397	    297614 ns/op	     11702 records	     495 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved0/limit16        	     654	    202853 ns/op	     11702 records	     300 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved0/limit16        	     664	    189263 ns/op	     11702 records	     296 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved0/limit32        	     704	    174665 ns/op	     11702 records	     279 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved0/limit32        	     684	    213376 ns/op	     11702 records	     287 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved0/limit64        	     445	    240764 ns/op	     11702 records	     441 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved0/limit64        	     651	    186299 ns/op	     11702 records	     302 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved0/limit128       	     540	    238122 ns/op	     11702 records	     364 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved0/limit128       	     451	    233285 ns/op	     11702 records	     435 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved30/limit8        	     481	    244404 ns/op	     12968 records	     459 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved30/limit8        	     439	    244478 ns/op	     12968 records	     503 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved30/limit16       	     391	    267331 ns/op	     12968 records	     565 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved30/limit16       	     500	    239384 ns/op	     12968 records	     442 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved30/limit32       	     469	    244545 ns/op	     12968 records	     471 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved30/limit32       	     506	    267812 ns/op	     12968 records	     437 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved30/limit64       	     427	    251598 ns/op	     12968 records	     517 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved30/limit64       	     498	    237997 ns/op	     12968 records	     444 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved30/limit128      	     396	    293939 ns/op	     12968 records	     558 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B81/evolved30/limit128      	     418	    283869 ns/op	     12968 records	     529 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved0/limit8        	     538	    200586 ns/op	     11814 records	     365 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved0/limit8        	     595	    227749 ns/op	     11814 records	     330 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved0/limit16       	     637	    178778 ns/op	     11814 records	     308 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved0/limit16       	     656	    179045 ns/op	     11814 records	     299 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved0/limit32       	     663	    171444 ns/op	     11814 records	     296 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved0/limit32       	     708	    170749 ns/op	     11814 records	     277 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved0/limit64       	     565	    182737 ns/op	     11814 records	     347 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved0/limit64       	     669	    167967 ns/op	     11814 records	     293 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved0/limit128      	     652	    172057 ns/op	     11814 records	     301 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved0/limit128      	     723	    165771 ns/op	     11814 records	     271 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved30/limit8       	     412	    275713 ns/op	     14420 records	     616 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved30/limit8       	     405	    273548 ns/op	     14420 records	     627 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved30/limit16      	     424	    287975 ns/op	     14420 records	     598 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved30/limit16      	     445	    269805 ns/op	     14420 records	     570 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved30/limit32      	     442	    298137 ns/op	     14420 records	     574 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved30/limit32      	     440	    270944 ns/op	     14420 records	     577 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved30/limit64      	     411	    274512 ns/op	     14420 records	     617 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved30/limit64      	     412	    274535 ns/op	     14420 records	     616 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved30/limit128     	     436	    268981 ns/op	     14420 records	     582 B/op	       0 allocs/op
+BenchmarkRound2SortThresholds/B241/evolved30/limit128     	     444	    270859 ns/op	     14420 records	     571 B/op	       0 allocs/op
+PASS
+ok  	smp-meso/internal/movingmoment	25.396s

@@ -1,0 +1,4 @@
+=== RUN   TestUnitNormalizerPreservesFiniteEncodingsAfterSelectedBLAS
+--- PASS: TestUnitNormalizerPreservesFiniteEncodingsAfterSelectedBLAS (0.00s)
+PASS
+ok  	smp-meso/internal/movingmoment	5.853s

@@ -306,6 +306,18 @@ func newMovingRuntime(r RunRequest, projection *protocol.NodeEdgeProjection) (*m
 }
 
 func (m *movingRuntime) updateGeometry() {
+	if len(m.axis) == len(m.solver.X) {
+		unchanged := true
+		for i, x := range m.solver.X {
+			if math.Float64bits(x) != math.Float64bits(m.axis[i]) {
+				unchanged = false
+				break
+			}
+		}
+		if unchanged {
+			return
+		}
+	}
 	m.axis = append(m.axis[:0], m.solver.X...)
 	m.measureGeometryDirty = true
 }

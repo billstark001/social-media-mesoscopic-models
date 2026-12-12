@@ -1,0 +1,22 @@
+goos: windows
+goarch: amd64
+pkg: smp-meso/internal/movingmoment
+cpu: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz
+BenchmarkRound2AoSAccumulators/sources=64/positions=1/AoS=false         	    4538	    191047 ns/op	    7199 B/op	      14 allocs/op
+BenchmarkRound2AoSAccumulators/sources=64/positions=1/AoS=false         	    4526	    198049 ns/op	    7200 B/op	      14 allocs/op
+BenchmarkRound2AoSAccumulators/sources=64/positions=1/AoS=true          	    4530	    189103 ns/op	    7199 B/op	      14 allocs/op
+BenchmarkRound2AoSAccumulators/sources=64/positions=1/AoS=true          	    4413	    189566 ns/op	    7202 B/op	      14 allocs/op
+BenchmarkRound2AoSAccumulators/sources=64/positions=8192/AoS=false      	    1671	    544441 ns/op	   10500 B/op	      15 allocs/op
+BenchmarkRound2AoSAccumulators/sources=64/positions=8192/AoS=false      	    1666	    539836 ns/op	   10501 B/op	      15 allocs/op
+BenchmarkRound2AoSAccumulators/sources=64/positions=8192/AoS=true       	    1618	    549666 ns/op	   10511 B/op	      15 allocs/op
+BenchmarkRound2AoSAccumulators/sources=64/positions=8192/AoS=true       	    1644	    545091 ns/op	   10506 B/op	      15 allocs/op
+BenchmarkRound2AoSAccumulators/sources=512/positions=1/AoS=false        	    4350	    210390 ns/op	   57387 B/op	      20 allocs/op
+BenchmarkRound2AoSAccumulators/sources=512/positions=1/AoS=false        	    3984	    216107 ns/op	   57396 B/op	      20 allocs/op
+BenchmarkRound2AoSAccumulators/sources=512/positions=1/AoS=true         	    4302	    206860 ns/op	   57388 B/op	      20 allocs/op
+BenchmarkRound2AoSAccumulators/sources=512/positions=1/AoS=true         	    4323	    208014 ns/op	   57388 B/op	      20 allocs/op
+BenchmarkRound2AoSAccumulators/sources=512/positions=8192/AoS=false     	    1450	    620389 ns/op	  110925 B/op	      22 allocs/op
+BenchmarkRound2AoSAccumulators/sources=512/positions=8192/AoS=false     	    1449	    627102 ns/op	  110926 B/op	      22 allocs/op
+BenchmarkRound2AoSAccumulators/sources=512/positions=8192/AoS=true      	    1486	    597272 ns/op	  110916 B/op	      22 allocs/op
+BenchmarkRound2AoSAccumulators/sources=512/positions=8192/AoS=true      	    1428	    604003 ns/op	  110931 B/op	      22 allocs/op
+PASS
+ok  	smp-meso/internal/movingmoment	14.877s

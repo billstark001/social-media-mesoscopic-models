@@ -14,12 +14,16 @@ func TransportPositiveNodeEdges(nextMass, nextEdge, scratch, mass, edge []float6
 	clear(nextMass)
 	clear(nextEdge)
 	clear(scratch)
+	touchedRows := make([]bool, n)
 	for source, value := range mass {
 		if value == 0 {
 			continue
 		}
 		for _, entry := range transition.Rows[source] {
 			nextMass[entry.Index] += value * entry.Weight
+			// Reachability uses the transition entry itself, not nextMass:
+			// a positive node product may underflow while its edge does not.
+			touchedRows[entry.Index] = true
 		}
 	}
 	ForRanges(n, workers, func(first, last int) {
@@ -41,6 +45,9 @@ func TransportPositiveNodeEdges(nextMass, nextEdge, scratch, mass, edge []float6
 	})
 	ForRanges(n, workers, func(first, last int) {
 		for row := first; row < last; row++ {
+			if !touchedRows[row] {
+				continue
+			}
 			for column, value := range scratch[row*n : (row+1)*n] {
 				if value == 0 {
 					continue

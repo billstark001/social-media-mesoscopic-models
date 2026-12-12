@@ -1,0 +1,24 @@
+goos: windows
+goarch: amd64
+pkg: smp-meso/kinetic/statistics
+cpu: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz
+BenchmarkRound2DistanceIndex/S482/nonuniform/float64_map         	       5	  30827660 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/nonuniform/float64_map         	       5	  39508440 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/nonuniform/uint64_map          	       8	  25893062 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/nonuniform/uint64_map          	       7	  24373929 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/nonuniform/custom_table        	       8	  20030888 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/nonuniform/custom_table        	       9	  16755667 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/uniform/float64_map            	      12	  14304567 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/uniform/float64_map            	      13	  13219800 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/uniform/uint64_map             	      18	   9302189 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/uniform/uint64_map             	      19	   8961558 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/uniform/custom_table           	      21	   7495795 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/uniform/custom_table           	      24	   7714654 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/late/float64_map               	      13	  15059354 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/late/float64_map               	      13	  15887708 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/late/uint64_map                	      21	   8145014 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/late/uint64_map                	      20	   8430135 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/late/custom_table              	      26	   7125112 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/late/custom_table              	      25	   7229404 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	smp-meso/kinetic/statistics	6.698s

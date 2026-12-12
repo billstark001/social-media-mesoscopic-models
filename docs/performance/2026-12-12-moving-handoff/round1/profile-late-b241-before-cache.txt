@@ -1,0 +1,44 @@
+File: profile.test.exe
+Build ID: C:\Users\zhaoj\AppData\Local\Temp\go-build2531888755\b001\kinetic.test.exe2026-12-12 18:38:23.3280551 +0900 JST
+Type: cpu
+Time: 2026-12-12 18:38:24 JST
+Duration: 2.69s, Total samples = 2.64s (98.21%)
+Showing nodes accounting for 2.50s, 94.70% of 2.64s total
+Dropped 47 nodes (cum <= 0.01s)
+Showing top 35 nodes out of 70
+      flat  flat%   sum%        cum   cum%
+     0.31s 11.74% 11.74%      0.31s 11.74%  internal/runtime/maps.memHashAES
+     0.30s 11.36% 23.11%      0.39s 14.77%  slices.partitionOrdered[go.shape.float64]
+     0.27s 10.23% 33.33%      0.27s 10.23%  smp-meso/internal/movingmoment.(*Solver).Validate
+     0.16s  6.06% 39.39%      0.16s  6.06%  runtime.memclrNoHeapPointers
+     0.14s  5.30% 44.70%      0.79s 29.92%  runtime.mapaccess2
+     0.13s  4.92% 49.62%      0.13s  4.92%  smp-meso/numerics.TransportPositiveNodeEdges.func2
+     0.11s  4.17% 53.79%      0.11s  4.17%  cmp.Less[go.shape.float64] (inline)
+     0.10s  3.79% 57.58%      0.10s  3.79%  runtime.cgocall
+     0.09s  3.41% 60.98%      0.09s  3.41%  internal/runtime/maps.(*groupReference).key (inline)
+     0.09s  3.41% 64.39%      0.09s  3.41%  internal/runtime/maps.ctrlGroup.matchH2 (inline)
+     0.09s  3.41% 67.80%      0.09s  3.41%  runtime.memmove
+     0.09s  3.41% 71.21%      1.64s 62.12%  smp-meso/kinetic/statistics.(*Plan).UpdateGeometry
+     0.08s  3.03% 74.24%      0.10s  3.79%  slices.partitionEqualOrdered[go.shape.float64]
+     0.07s  2.65% 76.89%      0.07s  2.65%  runtime.f64equal
+     0.06s  2.27% 79.17%      0.06s  2.27%  math.archMin
+     0.06s  2.27% 81.44%      0.16s  6.06%  smp-meso/kinetic/statistics.(*InteractionPlan).UpdateGeometry
+     0.06s  2.27% 83.71%      0.08s  3.03%  smp-meso/kinetic/statistics.(*Plan).calculatePolarization
+     0.05s  1.89% 85.61%      0.84s 31.82%  runtime.mapaccess1
+     0.05s  1.89% 87.50%      0.05s  1.89%  smp-meso/kinetic/statistics.(*InteractionPlan).Energies
+     0.04s  1.52% 89.02%      0.10s  3.79%  math.Min (inline)
+     0.03s  1.14% 90.15%      0.03s  1.14%  internal/abi.(*MapType).IndirectKey (inline)
+     0.03s  1.14% 91.29%      0.03s  1.14%  smp-meso/kinetic/statistics.(*Plan).calculateHomophily
+     0.02s  0.76% 92.05%      0.33s 12.50%  internal/runtime/maps.MemHash
+     0.02s  0.76% 92.80%      0.02s  0.76%  math.Abs (inline)
+     0.02s  0.76% 93.56%      0.35s 13.26%  runtime.f64hash
+     0.02s  0.76% 94.32%      0.02s  0.76%  smp-meso/internal/movingmoment.(*Solver).FieldsForSource
+     0.01s  0.38% 94.70%      0.02s  0.76%  runtime.mapassign
+         0     0% 94.70%      0.08s  3.03%  internal/syscall/windows/registry.Key.GetMUIStringValue
+         0     0% 94.70%      0.08s  3.03%  internal/syscall/windows/registry.regLoadMUIString
+         0     0% 94.70%      0.02s  0.76%  runtime.makeslice
+         0     0% 94.70%      0.02s  0.76%  runtime.mallocgc
+         0     0% 94.70%      0.33s 12.50%  runtime.memhash (inline)
+         0     0% 94.70%      0.04s  1.52%  runtime.systemstack
+         0     0% 94.70%      0.10s  3.79%  runtime/pprof.(*profileBuilder).readMapping
+         0     0% 94.70%      0.10s  3.79%  runtime/pprof.newProfileBuilder

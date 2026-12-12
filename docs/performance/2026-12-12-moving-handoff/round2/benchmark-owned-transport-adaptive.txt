@@ -1,0 +1,30 @@
+goos: windows
+goarch: amd64
+pkg: smp-meso/numerics
+cpu: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz
+BenchmarkPositiveTransportWorkspace/active2/round1         	     388	    442701 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportWorkspace/active2/round1         	     397	    489768 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportWorkspace/active2/mask           	     780	    221156 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportWorkspace/active2/mask           	     854	    205049 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportWorkspace/active2/owned          	    1983	    101190 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportWorkspace/active2/owned          	    1588	    116935 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportWorkspace/active16/round1        	     309	    576818 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportWorkspace/active16/round1        	     369	    544450 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportWorkspace/active16/mask          	     567	    303837 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportWorkspace/active16/mask          	     528	    321117 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportWorkspace/active16/owned         	    1011	    166773 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportWorkspace/active16/owned         	    1078	    167894 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportWorkspace/active120/round1       	     147	   1048949 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportWorkspace/active120/round1       	     172	   1009190 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportWorkspace/active120/mask         	     193	    868965 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportWorkspace/active120/mask         	     195	    875633 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportWorkspace/active120/owned        	     218	    802028 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportWorkspace/active120/owned        	     212	    824453 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportWorkspace/active482/round1       	      48	   3214806 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportWorkspace/active482/round1       	      75	   3209013 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportWorkspace/active482/mask         	      62	   2941566 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportWorkspace/active482/mask         	      58	   3542512 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportWorkspace/active482/owned        	      61	   2806672 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPositiveTransportWorkspace/active482/owned        	      68	   3063521 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	smp-meso/numerics	11.605s

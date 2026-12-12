@@ -1,0 +1,17 @@
+# Stationary replay and native-backend audit
+
+The independent replay review found one false hit that ordinary post-capture pointer identity checks did not prevent. With a degree-one point state, an occupied edge row is bit-identical to node mass. Assigning `Mass = Edge[occupiedRow]` before a successful real step rotates that alias into both private destinations. Remembering the resulting pointer pair then allowed a cached step to return success where the actual transport returned `node mass 2`.
+
+`stationary_alias_audit_test.go` and `stationary-preexisting-alias-audit.txt` record the reproducer. The root agent fixed it with disjoint-storage checks before the real step, before remembering a cache, and before replay. The checks cover positions, mass, edges, both destinations, transition storage, rewiring storage, and quadrature nodes/weights. Pointer intervals are compared only as integers, never converted back into pointers; `runtime.KeepAlive` retains the Go allocations through the comparison. Original mass/edge buffer-pair identity remains an additional replay guard. A permanent regression now covers aliases introduced before capture and verifies matching ordinary error behavior.
+
+The rest of the review found no actionable replay mismatch. The guard includes all 36 cumulative diagnostic encodings, runtime configuration and quadrature data, and complete physical state. Output-only ledger/transition edits are overwritten with independently owned cached copies; changed dense transition storage and old destination buffers force a real step. New position slices and mass/edge buffer rotation retain the ordinary ownership pattern. Rewiring callbacks always execute the real physical step. Unknown selected Structure BLAS implementations do not establish or reuse stationary replay.
+
+## Verified OpenBLAS fallback
+
+The prepared G-drive native receipt was read without modifying any native file. All seven file hashes matched. The loaded library reported `OpenBLAS 0.3.34 DYNAMIC_ARCH NO_AFFINITY USE_OPENMP SkylakeX MAX_THREADS=64`, LP64 integer ABI, and one active thread. The tested executables share the same verified DLL copies and compiler/linker settings.
+
+`build_openblas_comparison.py` built the unchanged original round-one snapshot and the canonical frozen checkpoint B. `compare_openblas.py` compared six public requests: uniform B81 HK random and Structure, B81 Deffuant Structure, saved evolving B241 Structure, stationary B241 Structure, and stationary B241 random. Every response explicitly identified the `openblas` backend. Every complete raw response matched after excluding only `diagnostics.elapsed_seconds`, including native snapshots, series, ledgers, diagnostics, and encoded arrays.
+
+Receipt, compiler-input/source hashes and executable hashes are retained in `openblas-comparison-build.json`; raw-response hashes and elapsed observations are in `openblas-public-parity.json`. These runs establish same-backend correctness and fallback coverage, not a controlled OpenBLAS performance comparison. The final checkpoint C adds a conservative storage-independence guard; normal constructor-owned requests take the same numerical path as B.
+
+The native check does not substitute for testing other BLAS libraries or architectures. Their sparse-Gram dispatch remains the unchanged selected `RowGram`, and stationary Structure replay remains disabled for non-Gonum implementations.

@@ -1,0 +1,43 @@
+{
+  "binary": "C:\\Users\\zhaoj\\AppData\\Local\\Temp\\moving-perf-20261212\\smp-kinetic-after.exe",
+  "binary_sha256": "499c158414645fbf46ca96896c97ccce880f78d28b9affdbc42492d1bfc10004",
+  "workers": 4,
+  "cases": [
+    {
+      "name": "b241-hk-uniform-e02",
+      "steps": 10,
+      "sha256": "055bcb12f1b6a274e387f6ff3897298713495cd04fe3c28d2bb2b0e0929c5eec",
+      "timings": [
+        {
+          "native": 3.6448270000000003,
+          "wall": 3.804073999999673
+        }
+      ],
+      "matches_baseline": true
+    },
+    {
+      "name": "b241-saved-e0.4-frame1",
+      "steps": 5,
+      "sha256": "e16b9094c0424740912e27445ddd2254b3fa7de9797e4042d2c1d96b75dda8f0",
+      "timings": [
+        {
+          "native": 4.0181307,
+          "wall": 4.218708300000799
+        }
+      ],
+      "matches_baseline": true
+    },
+    {
+      "name": "b241-saved-e0.8-frame-1",
+      "steps": 5,
+      "sha256": "eda196bec82e25a777cf775801de10609ce129cd451819d3699e5f6adf7e897f",
+      "timings": [
+        {
+          "native": 0.0391765,
+          "wall": 0.10450419999870064
+        }
+      ],
+      "matches_baseline": true
+    }
+  ]
+}

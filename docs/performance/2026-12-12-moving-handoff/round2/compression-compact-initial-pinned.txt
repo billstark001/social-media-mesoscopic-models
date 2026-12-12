@@ -1,0 +1,8 @@
+=== RUN   TestRound2CompactInitialHKTiming
+    paired_timing_overlay_test.go:58: initial bins81 records11679 unsafe0
+    paired_timing_overlay_test.go:60: BLOCKPAIR compact/initialHK/B81/11679 n=24 calls=64 before_ns=1215173 after_ns=1164067 paired_ratio=1.0411 ratio_p10=0.9387 ratio_p90=1.1747
+    paired_timing_overlay_test.go:58: initial bins241 records11714 unsafe0
+    paired_timing_overlay_test.go:60: BLOCKPAIR compact/initialHK/B241/11714 n=24 calls=64 before_ns=1071928 after_ns=1071467 paired_ratio=1.0152 ratio_p10=0.9585 ratio_p90=1.1093
+--- PASS: TestRound2CompactInitialHKTiming (7.95s)
+PASS
+ok  	smp-meso/internal/movingmoment	13.401s

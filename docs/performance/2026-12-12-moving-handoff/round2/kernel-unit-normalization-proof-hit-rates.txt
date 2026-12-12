@@ -1,0 +1,14 @@
+=== RUN   TestUnitNormalizationFiniteIEEEIdentity
+--- PASS: TestUnitNormalizationFiniteIEEEIdentity (0.01s)
+=== RUN   TestUnitNormalizationBinomialMatchesFrozenBits
+--- PASS: TestUnitNormalizationBinomialMatchesFrozenBits (0.14s)
+=== RUN   TestUnitNormalizationRawProbabilitiesMatchFrozenBits
+--- PASS: TestUnitNormalizationRawProbabilitiesMatchFrozenBits (1.70s)
+=== RUN   TestUnitNormalizationActualHitRates
+    unit_normalization_overlay_test.go:151: initial B81 sources162 unitSources126 packets935712 unitPackets727776
+    unit_normalization_overlay_test.go:151: initial B241 sources482 unitSources375 packets2784032 unitPackets2166000
+    unit_normalization_overlay_test.go:158: saved e0.4 sources102 unitSources97 packets126498 unitPackets98533
+    unit_normalization_overlay_test.go:158: saved e0.8 sources2 unitSources2 packets66 unitPackets66
+--- PASS: TestUnitNormalizationActualHitRates (0.44s)
+PASS
+ok  	smp-meso/internal/movingmoment	7.987s

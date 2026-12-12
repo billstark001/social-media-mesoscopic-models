@@ -58,12 +58,5 @@ func (s *Solver) Inspect() (Frozen, error) {
 // The callback borrows read-only workspace valid only for that call; copy the
 // values before retaining them beyond the callback.
 func (s *Solver) StepObserved(onRewire func([]float64)) error {
-	ledger, rewired, err := s.preparePhysicalPackets()
-	if err != nil {
-		return err
-	}
-	if onRewire != nil {
-		onRewire(rewired)
-	}
-	return s.compressAndTransport(ledger, rewired)
+	return s.step(onRewire)
 }

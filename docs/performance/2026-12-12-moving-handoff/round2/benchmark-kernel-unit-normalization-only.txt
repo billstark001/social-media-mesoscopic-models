@@ -1,0 +1,18 @@
+goos: windows
+goarch: amd64
+pkg: smp-meso/internal/movingmoment
+cpu: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz
+BenchmarkUnitNormalizationCollectOnly/unit_normal/candidate=false         	    4162	    196392 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUnitNormalizationCollectOnly/unit_normal/candidate=false         	    3846	    153278 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUnitNormalizationCollectOnly/unit_normal/candidate=true          	    2854	    156127 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUnitNormalizationCollectOnly/unit_normal/candidate=true          	    3058	    185676 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUnitNormalizationCollectOnly/unit_underflow/candidate=false      	     204	   2037211 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUnitNormalizationCollectOnly/unit_underflow/candidate=false      	     273	   1883890 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUnitNormalizationCollectOnly/unit_underflow/candidate=true       	     336	   1469255 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUnitNormalizationCollectOnly/unit_underflow/candidate=true       	     310	   1490422 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUnitNormalizationCollectOnly/nonunit/candidate=false             	    4386	    104708 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUnitNormalizationCollectOnly/nonunit/candidate=false             	    4273	    116327 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUnitNormalizationCollectOnly/nonunit/candidate=true              	    4462	    103886 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUnitNormalizationCollectOnly/nonunit/candidate=true              	    3745	    111088 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	smp-meso/internal/movingmoment	14.707s

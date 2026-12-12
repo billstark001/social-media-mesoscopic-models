@@ -1,0 +1,5 @@
+=== RUN   TestRound2FixedPointAudit
+    round2_fixedpoint_test.go:35: {"edge_fixed_steps":0,"first_fixed":-1,"full_fixed_steps":0,"id":"b241-saved-e0.4-frame-1","mass_fixed_steps":0,"probability_underflows":783000,"steps":500,"x_fixed_steps":0}
+--- PASS: TestRound2FixedPointAudit (9.04s)
+PASS
+ok  	smp-meso/kinetic	9.087s

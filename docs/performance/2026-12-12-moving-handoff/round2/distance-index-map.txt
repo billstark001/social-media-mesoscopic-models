@@ -1,0 +1,18 @@
+goos: windows
+goarch: amd64
+pkg: smp-meso/kinetic/statistics
+cpu: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz
+BenchmarkRound2DistanceIndex/S482/nonuniform/float64_map         	       4	  56634625 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/nonuniform/float64_map         	       5	  71576700 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/nonuniform/uint64_map          	       7	  31862371 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/nonuniform/uint64_map          	       8	  27305188 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/uniform/float64_map            	      13	  16614323 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/uniform/float64_map            	      15	  14333873 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/uniform/uint64_map             	      25	   9221992 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/uniform/uint64_map             	      25	   9222492 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/late/float64_map               	      18	  14390450 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/late/float64_map               	      16	  14003088 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/late/uint64_map                	      26	   9095704 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRound2DistanceIndex/S482/late/uint64_map                	      27	   9842126 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	smp-meso/kinetic/statistics	5.617s

@@ -1,0 +1,43 @@
+File: profile-cache.test.exe
+Build ID: C:\Users\zhaoj\AppData\Local\Temp\go-build2758100944\b001\kinetic.test.exe2026-12-12 18:41:08.6493092 +0900 JST
+Type: cpu
+Time: 2026-12-12 18:41:09 JST
+Duration: 967.43ms, Total samples = 950ms (98.20%)
+Showing nodes accounting for 950ms, 100% of 950ms total
+Showing top 35 nodes out of 63
+      flat  flat%   sum%        cum   cum%
+     240ms 25.26% 25.26%      250ms 26.32%  smp-meso/internal/movingmoment.(*Solver).Validate
+     180ms 18.95% 44.21%      180ms 18.95%  smp-meso/numerics.TransportPositiveNodeEdges.func2
+     110ms 11.58% 55.79%      110ms 11.58%  runtime.memclrNoHeapPointers
+      90ms  9.47% 65.26%       90ms  9.47%  runtime.cgocall
+      60ms  6.32% 71.58%       60ms  6.32%  runtime.memmove
+      60ms  6.32% 77.89%       60ms  6.32%  smp-meso/kinetic/statistics.(*Plan).calculatePolarization
+      50ms  5.26% 83.16%       50ms  5.26%  smp-meso/kinetic/statistics.(*Plan).calculateHomophily
+      40ms  4.21% 87.37%       40ms  4.21%  smp-meso/kinetic/statistics.(*InteractionPlan).Energies
+      10ms  1.05% 88.42%       20ms  2.11%  math.Abs (inline)
+      10ms  1.05% 89.47%       10ms  1.05%  math.Float64frombits (inline)
+      10ms  1.05% 90.53%       10ms  1.05%  math.Max (inline)
+      10ms  1.05% 91.58%       10ms  1.05%  runtime.gcmarknewobject
+      10ms  1.05% 92.63%       20ms  2.11%  runtime.growslice
+      10ms  1.05% 93.68%       10ms  1.05%  slices.partitionOrdered[go.shape.float64]
+      10ms  1.05% 94.74%       10ms  1.05%  smp-meso/internal/movingmoment.(*Solver).FieldsForSource
+      10ms  1.05% 95.79%       30ms  3.16%  smp-meso/internal/movingmoment.(*Solver).collectBinCompressions
+      10ms  1.05% 96.84%      610ms 64.21%  smp-meso/internal/movingmoment.(*Solver).compressAndTransport
+      10ms  1.05% 97.89%       10ms  1.05%  smp-meso/internal/movingmoment.(*compensatedMomentSum).Add (inline)
+      10ms  1.05% 98.95%       20ms  2.11%  smp-meso/internal/movingmoment.compressBin
+      10ms  1.05%   100%      100ms 10.53%  time.Time.String
+         0     0%   100%       90ms  9.47%  internal/syscall/windows/registry.Key.GetMUIStringValue
+         0     0%   100%       90ms  9.47%  internal/syscall/windows/registry.regLoadMUIString
+         0     0%   100%       10ms  1.05%  math.IsInf (inline)
+         0     0%   100%       10ms  1.05%  runtime.mallocgc
+         0     0%   100%       10ms  1.05%  runtime.mallocgcSmallNoScanSC2
+         0     0%   100%       10ms  1.05%  runtime.mallocgcSmallNoScanSlowPath
+         0     0%   100%      100ms 10.53%  runtime/pprof.(*profileBuilder).readMapping
+         0     0%   100%      100ms 10.53%  runtime/pprof.newProfileBuilder
+         0     0%   100%      100ms 10.53%  runtime/pprof.peBuildID
+         0     0%   100%      100ms 10.53%  runtime/pprof.profileWriter
+         0     0%   100%       10ms  1.05%  slices.Sort[go.shape.[]float64,go.shape.float64]
+         0     0%   100%       10ms  1.05%  slices.pdqsortOrdered[go.shape.float64]
+         0     0%   100%      690ms 72.63%  smp-meso/internal/movingmoment.(*Solver).StepObserved
+         0     0%   100%       20ms  2.11%  smp-meso/internal/movingmoment.(*Solver).collectBinCompressions.func1 (inline)
+         0     0%   100%       80ms  8.42%  smp-meso/internal/movingmoment.(*Solver).preparePhysicalPackets

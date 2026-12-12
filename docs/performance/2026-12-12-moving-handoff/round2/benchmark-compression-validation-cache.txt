@@ -1,0 +1,22 @@
+goos: windows
+goarch: amd64
+pkg: smp-meso/internal/movingmoment
+cpu: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz
+BenchmarkRound2ValidationCache/grouped=false/positions=1/before=true         	    5912	    196793 ns/op	    7179 B/op	      14 allocs/op
+BenchmarkRound2ValidationCache/grouped=false/positions=1/before=true         	    5786	    203080 ns/op	    7180 B/op	      14 allocs/op
+BenchmarkRound2ValidationCache/grouped=false/positions=1/before=false        	    5912	    201915 ns/op	    7179 B/op	      14 allocs/op
+BenchmarkRound2ValidationCache/grouped=false/positions=1/before=false        	    6177	    196129 ns/op	    7176 B/op	      14 allocs/op
+BenchmarkRound2ValidationCache/grouped=false/positions=8192/before=true      	    2150	    542517 ns/op	   10430 B/op	      15 allocs/op
+BenchmarkRound2ValidationCache/grouped=false/positions=8192/before=true      	    2203	    543625 ns/op	   10424 B/op	      15 allocs/op
+BenchmarkRound2ValidationCache/grouped=false/positions=8192/before=false     	    2148	    542307 ns/op	   10430 B/op	      15 allocs/op
+BenchmarkRound2ValidationCache/grouped=false/positions=8192/before=false     	    2215	    542747 ns/op	   10423 B/op	      15 allocs/op
+BenchmarkRound2ValidationCache/grouped=true/positions=1/before=true          	    5916	    200142 ns/op	    7179 B/op	      14 allocs/op
+BenchmarkRound2ValidationCache/grouped=true/positions=1/before=true          	    6018	    198751 ns/op	    7178 B/op	      14 allocs/op
+BenchmarkRound2ValidationCache/grouped=true/positions=1/before=false         	    6331	    197837 ns/op	    7174 B/op	      14 allocs/op
+BenchmarkRound2ValidationCache/grouped=true/positions=1/before=false         	    5800	    204194 ns/op	    7180 B/op	      14 allocs/op
+BenchmarkRound2ValidationCache/grouped=true/positions=8192/before=true       	    1888	    762494 ns/op	   10464 B/op	      15 allocs/op
+BenchmarkRound2ValidationCache/grouped=true/positions=8192/before=true       	    2011	    577923 ns/op	   10447 B/op	      15 allocs/op
+BenchmarkRound2ValidationCache/grouped=true/positions=8192/before=false      	    2169	    574866 ns/op	   10428 B/op	      15 allocs/op
+BenchmarkRound2ValidationCache/grouped=true/positions=8192/before=false      	    2085	    584075 ns/op	   10437 B/op	      15 allocs/op
+PASS
+ok  	smp-meso/internal/movingmoment	25.787s

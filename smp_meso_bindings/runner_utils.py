@@ -5,15 +5,34 @@ from __future__ import annotations
 import json
 import os
 import queue
+import signal
 import subprocess
 import sys
 import threading
 from collections.abc import Callable, Iterable, Mapping
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 from typing import Any
 
 ProgressCallback = Callable[[dict[str, Any]], None]
+
+
+def _check_interrupted(returncode: int | None) -> None:
+    # Preserve POSIX signals, shell exit statuses and both representations of
+    # Windows STATUS_CONTROL_C_EXIT when native code sees Ctrl+C first.
+    if returncode in (-signal.SIGINT, -signal.SIGTERM, 128 + signal.SIGINT,
+                      128 + signal.SIGTERM, 0xC000013A, 0xC000013A - (1 << 32)):
+        raise KeyboardInterrupt(f"Go batch interrupted ({returncode})")
+
+
+def _terminate_process(process: subprocess.Popen) -> None:
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
 
 
 class BatchExecutionError(RuntimeError):
@@ -73,6 +92,7 @@ def check_responses(
 def parse_responses(
     stdout: str, stderr: str, expected: int, returncode: int
 ) -> list[dict[str, Any]]:
+    _check_interrupted(returncode)
     if returncode != 0:
         raise RuntimeError(f"Go batch exited with {returncode}: {stderr.strip()}")
     responses = [json.loads(line) for line in stdout.splitlines() if line.strip()]
@@ -124,7 +144,7 @@ def _streaming_batch(
     stdout, stderr = process.stdout, process.stderr
     stdout_lines: list[str] = []
     stderr_lines: list[str] = []
-    callback_errors: list[Exception] = []
+    callback_errors: list[BaseException] = []
 
     def read_stdout() -> None:
         stdout_lines.extend(stdout)
@@ -135,11 +155,14 @@ def _streaming_batch(
             if callback_errors:
                 continue
             try:
-                progress(json.loads(line))
+                item = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            except Exception as error:  # noqa: BLE001
+            try:
+                progress(item)
+            except BaseException as error:
                 callback_errors.append(error)
+                _terminate_process(process)
 
     stdout_thread = threading.Thread(target=read_stdout, name="smp-stdout")
     stderr_thread = threading.Thread(target=read_stderr, name="smp-progress")
@@ -148,16 +171,21 @@ def _streaming_batch(
     try:
         process.stdin.write(payload(requests))
         process.stdin.close()
-        returncode = process.wait()
+        while True:
+            try:
+                returncode = process.wait(timeout=0.1)
+                break
+            except subprocess.TimeoutExpired:
+                pass
     except BaseException:
-        process.terminate()
-        try:
-            process.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            process.wait()
+        _terminate_process(process)
         raise
     finally:
+        if not process.stdin.closed:
+            try:
+                process.stdin.close()
+            except BrokenPipeError:
+                pass
         stdout_thread.join()
         stderr_thread.join()
         process.stdout.close()
@@ -220,11 +248,22 @@ def run_parallel_processes(
     validate_progress(progress, progress_step_interval)
     binary = binary_path(binary_path_value)
     pending: queue.Queue[tuple[int, Mapping[str, Any]]] = queue.Queue()
-    for index, request in enumerate(request_list):
+    # Reserve one request per process before dynamic scheduling. A fast first
+    # child must not drain the queue while another child is still launching.
+    for index, request in enumerate(request_list[processes:], start=processes):
         pending.put((index, request))
     ordered: list[dict[str, Any] | None] = [None] * len(request_list)
     callback_lock = threading.Lock()
     stop = threading.Event()
+    process_lock = threading.Lock()
+    active: set[subprocess.Popen] = set()
+
+    def cancel_active() -> None:
+        stop.set()
+        with process_lock:
+            children = list(active)
+        for child in children:
+            _terminate_process(child)
 
     def worker(process_index: int) -> list[tuple[int, dict[str, Any]]]:
         command = [binary, "batch"]
@@ -234,20 +273,24 @@ def run_parallel_processes(
                 command.extend(
                     ["--progress-step-interval", str(progress_step_interval)]
                 )
-        process = subprocess.Popen(
-            command,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            bufsize=1,
-            env=process_environment(environment),
-        )
+        with process_lock:
+            if stop.is_set():
+                raise KeyboardInterrupt("Go batch cancelled")
+            process = subprocess.Popen(
+                command,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                bufsize=1,
+                env=process_environment(environment),
+            )
+            active.add(process)
         assert process.stdin is not None
         assert process.stdout is not None
         assert process.stderr is not None
         stderr = process.stderr
-        errors: list[Exception] = []
+        errors: list[BaseException] = []
         stderr_lines: list[str] = []
         local_to_global: dict[int, int] = {}
         mapping_lock = threading.Lock()
@@ -261,18 +304,19 @@ def run_parallel_processes(
                     item = json.loads(line)
                 except json.JSONDecodeError:
                     continue
-                local_index = int(item.get("batch_index", 0))
-                with mapping_lock:
-                    global_index = local_to_global.get(local_index, -1)
-                item["request_index"] = global_index + 1
-                item["request_total"] = len(request_list)
-                item["process_index"] = process_index + 1
-                item["process_total"] = processes
                 try:
+                    local_index = int(item.get("batch_index", 0))
+                    with mapping_lock:
+                        global_index = local_to_global.get(local_index, -1)
+                    item["request_index"] = global_index + 1
+                    item["request_total"] = len(request_list)
+                    item["process_index"] = process_index + 1
+                    item["process_total"] = processes
                     with callback_lock:
                         progress(item)
-                except Exception as error:  # noqa: BLE001
+                except BaseException as error:
                     errors.append(error)
+                    _terminate_process(process)
 
         stderr_thread = threading.Thread(
             target=read_progress, name=f"smp-progress-{process_index + 1}"
@@ -280,12 +324,17 @@ def run_parallel_processes(
         stderr_thread.start()
         completed: list[tuple[int, dict[str, Any]]] = []
         local_index = 0
+        first: tuple[int, Mapping[str, Any]] | None = (process_index, request_list[process_index])
         try:
             while not stop.is_set():
-                try:
-                    global_index, request = pending.get_nowait()
-                except queue.Empty:
-                    break
+                if first is not None:
+                    global_index, request = first
+                    first = None
+                else:
+                    try:
+                        global_index, request = pending.get_nowait()
+                    except queue.Empty:
+                        break
                 local_index += 1
                 with mapping_lock:
                     local_to_global[local_index] = global_index
@@ -293,6 +342,12 @@ def run_parallel_processes(
                 process.stdin.flush()
                 line = process.stdout.readline()
                 if not line:
+                    # EOF need not mean the process has exited. Bound this
+                    # status check so a solver closing stdout cannot hang us.
+                    try:
+                        _check_interrupted(process.wait(timeout=0.1))
+                    except subprocess.TimeoutExpired:
+                        pass
                     raise RuntimeError(
                         f"Go batch ended before request {global_index + 1}: "
                         f"{''.join(stderr_lines).strip()}"
@@ -300,19 +355,16 @@ def run_parallel_processes(
                 completed.append((global_index, json.loads(line)))
             process.stdin.close()
             returncode = process.wait()
+            _check_interrupted(returncode)
             if returncode != 0:
                 raise RuntimeError(
                     f"Go batch exited with {returncode}: {''.join(stderr_lines).strip()}"
                 )
         except BaseException:
             stop.set()
-            if process.poll() is None:
-                process.terminate()
-                try:
-                    process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait()
+            _terminate_process(process)
+            if errors:
+                raise errors[0]
             raise
         finally:
             if not process.stdin.closed:
@@ -323,15 +375,31 @@ def run_parallel_processes(
             stderr_thread.join()
             process.stdout.close()
             process.stderr.close()
+            with process_lock:
+                active.discard(process)
         if errors:
             raise errors[0]
         return completed
 
-    with ThreadPoolExecutor(max_workers=processes, thread_name_prefix="smp-go") as pool:
+    pool = ThreadPoolExecutor(max_workers=processes, thread_name_prefix="smp-go")
+    futures = []
+    try:
         futures = [pool.submit(worker, index) for index in range(processes)]
+        remaining = set(futures)
+        while remaining:
+            completed, remaining = wait(remaining, timeout=0.1, return_when=FIRST_COMPLETED)
+            for future in completed:
+                for index, response in future.result():
+                    ordered[index] = response
+    except BaseException:
+        # Cancel native children before executor shutdown waits for workers
+        # blocked in readline(). Registration and launch share the same lock.
+        cancel_active()
         for future in futures:
-            for index, response in future.result():
-                ordered[index] = response
+            future.cancel()
+        raise
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)
     responses = [item for item in ordered if item is not None]
     if len(responses) != len(request_list):
         raise RuntimeError("parallel result assembly lost responses")

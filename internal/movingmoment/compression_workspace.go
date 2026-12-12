@@ -7,16 +7,20 @@ package movingmoment
 // owned by each BinCompression.
 type compressionWorkspace struct {
 	records       []scaledIncomingAtom
+	sortKeys      []uint64
+	sortOrder     []uint32
+	sortScratch   []uint32
 	sums          [5][]compensatedMomentSum
 	probabilities [2][]float64
 }
 
 func (w *compressionWorkspace) incomingRecords(count int) []scaledIncomingAtom {
+	// Packet readers initialize every record field, including scaledMass for
+	// zero-weight atoms; clearing the entire arena would write it twice.
 	if cap(w.records) < count {
 		w.records = make([]scaledIncomingAtom, count)
 	} else {
 		w.records = w.records[:count]
-		clear(w.records)
 	}
 	return w.records
 }

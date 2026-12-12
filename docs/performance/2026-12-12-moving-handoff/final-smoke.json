@@ -1,0 +1,66 @@
+{
+  "binaries": {
+    "candidate": {
+      "path": "C:\\Users\\zhaoj\\AppData\\Local\\Temp\\moving-perf-20261212\\smp-kinetic-handoff.exe",
+      "sha256": "59d377f70a2b4dfdf10dc446cef7c32e148d6efdd0155e489f431bd370b0217c"
+    }
+  },
+  "cases": [
+    {
+      "name": "figure-prefix",
+      "request_sha256": "89750f7d8e493605f1bffc5a07d2671405a4849c21f4dc91a183beb7fe0d3532",
+      "timings": [
+        {
+          "binary": "candidate",
+          "native_seconds": 7.3677771,
+          "wall_seconds": 7.721561499998643,
+          "executed_steps": 10,
+          "sha256": "1f5e115152f44cc8c177ac802b53c9fe53d856e388c434129cf649890676a67d"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "tail-e04-200",
+      "request_sha256": "841b1371c81853ee2a5d12fea221e884d0df5dbc62eddc9ba367ce9ce0b20b84",
+      "timings": [
+        {
+          "binary": "candidate",
+          "native_seconds": 5.1897528,
+          "wall_seconds": 5.274564299998019,
+          "executed_steps": 200,
+          "sha256": "5a339e1c28cad5d1ad239e0cfc5eeb43aa263375cea7b318423206543f3771c2"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "late-1000",
+      "request_sha256": "238453eecf35d1a8ca23543c894614e51f070db2f7e4077405de44dd5e47e0ce",
+      "timings": [
+        {
+          "binary": "candidate",
+          "native_seconds": 0.6572451,
+          "wall_seconds": 0.7259425000011106,
+          "executed_steps": 1000,
+          "sha256": "c5870c349a79577867ecefb2cce404fbc272e7068973e9be1c532913c80a26c8"
+        }
+      ],
+      "equal": true
+    },
+    {
+      "name": "late-stop",
+      "request_sha256": "1505102ab77d3365eb0cc06d4301a7272901057b795ceed4d0bd2989e92c53b6",
+      "timings": [
+        {
+          "binary": "candidate",
+          "native_seconds": 5.4475081,
+          "wall_seconds": 5.521224100000836,
+          "executed_steps": 7990,
+          "sha256": "3c58e15172947649329db46cad3e681a6ef9131abbab971a99ff0bae44aa2dc3"
+        }
+      ],
+      "equal": true
+    }
+  ]
+}

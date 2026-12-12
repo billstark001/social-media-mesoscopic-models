@@ -117,9 +117,10 @@ func fillBinomialPair(probabilities []float64, accepted, rejected float64) {
 	for _, p := range probabilities {
 		sum.Add(p)
 	}
-	if sum.Value() > 0 {
+	normalization := sum.Value()
+	if normalization > 0 && normalization != 1 {
 		for i := range probabilities {
-			probabilities[i] /= sum.Value()
+			probabilities[i] /= normalization
 		}
 	}
 }
@@ -248,13 +249,20 @@ func (s *Solver) collectSourcePackets(source int, ledger *Ledger) error {
 	for _, packet := range s.rowPackets {
 		total.Add(packet.Prob)
 	}
-	if total.Value() <= 0 {
+	normalization := total.Value()
+	if normalization <= 0 {
 		return fmt.Errorf("empty kernel row %d", source)
 	}
-	ledger.MaxProbabilityNormalization = max(ledger.MaxProbabilityNormalization, math.Abs(total.Value()-1))
+	ledger.MaxProbabilityNormalization = max(ledger.MaxProbabilityNormalization, math.Abs(normalization-1))
 	var first, second compensatedMomentSum
+	needsNormalization := normalization != 1
 	for _, packet := range s.rowPackets {
-		p := packet.Prob / total.Value()
+		// A unit normalizer preserves every finite probability, including
+		// subnormals that otherwise incur an unnecessary hardware division.
+		p := packet.Prob
+		if needsNormalization {
+			p /= normalization
+		}
 		if p == 0 {
 			continue
 		}
@@ -264,7 +272,6 @@ func (s *Solver) collectSourcePackets(source int, ledger *Ledger) error {
 		ledger.preSums[0].Add(w)
 		ledger.preSums[1].Add(w * packet.UnclippedX)
 		ledger.preSums[2].Add(w * packet.UnclippedX * packet.UnclippedX)
-		ledger.postSums[0].Add(w)
 		ledger.postSums[1].Add(w * packet.X)
 		ledger.postSums[2].Add(w * packet.X * packet.X)
 		ledger.ClippingAbsFirstChange += w * (math.Abs(packet.X) - math.Abs(packet.UnclippedX))
@@ -272,6 +279,8 @@ func (s *Solver) collectSourcePackets(source int, ledger *Ledger) error {
 		first.Add(p * packet.X)
 		second.Add(p * packet.X * packet.X)
 	}
+	// Pre/post mass see exactly the same leaves, including compensation.
+	ledger.postSums[0] = ledger.preSums[0]
 	ledger.SourceExpectedFirst[source] = first.Value()
 	ledger.SourceExpectedSecond[source] = second.Value()
 	return nil
@@ -292,9 +301,5 @@ func finishLedgerTotals(l *Ledger) {
 }
 
 func (s *Solver) Step() error {
-	ledger, rewired, err := s.preparePhysicalPackets()
-	if err != nil {
-		return err
-	}
-	return s.compressAndTransport(ledger, rewired)
+	return s.step(nil)
 }

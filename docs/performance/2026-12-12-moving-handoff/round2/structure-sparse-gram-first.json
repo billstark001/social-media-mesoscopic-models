@@ -1,0 +1,65 @@
+[
+  {
+    "name": "b241-structure-e0.4",
+    "steps": 75,
+    "timings": [
+      {
+        "binary": "before",
+        "iteration": 0,
+        "native": 3.8293589,
+        "wall": 3.893041000001176,
+        "sha256": "2ff90b41cde19ad30bf9105539cf9b860545502ec9454b9dde6a30acb3b5f3de"
+      },
+      {
+        "binary": "after",
+        "iteration": 0,
+        "native": 2.1036261,
+        "wall": 2.1844660000006115,
+        "sha256": "2ff90b41cde19ad30bf9105539cf9b860545502ec9454b9dde6a30acb3b5f3de"
+      }
+    ],
+    "bitwise_equal": true
+  },
+  {
+    "name": "b241-structure-e0.4-overlap",
+    "steps": 75,
+    "timings": [
+      {
+        "binary": "before",
+        "iteration": 0,
+        "native": 11.6093361,
+        "wall": 11.68489529999897,
+        "sha256": "5756e99416cc9fdb82dc48a2be72e08132ac70b5a2b3ee912672b985edc955dd"
+      },
+      {
+        "binary": "after",
+        "iteration": 0,
+        "native": 10.1395557,
+        "wall": 10.21010540000134,
+        "sha256": "5756e99416cc9fdb82dc48a2be72e08132ac70b5a2b3ee912672b985edc955dd"
+      }
+    ],
+    "bitwise_equal": true
+  },
+  {
+    "name": "b241-structure-e0.8",
+    "steps": 75,
+    "timings": [
+      {
+        "binary": "before",
+        "iteration": 0,
+        "native": 0.0925036,
+        "wall": 0.1462998000006337,
+        "sha256": "9740b18216f16802800cd398b061149253e38e94366bced16fb1334cb81bb977"
+      },
+      {
+        "binary": "after",
+        "iteration": 0,
+        "native": 0.0652236,
+        "wall": 0.11275539999951434,
+        "sha256": "9740b18216f16802800cd398b061149253e38e94366bced16fb1334cb81bb977"
+      }
+    ],
+    "bitwise_equal": true
+  }
+]

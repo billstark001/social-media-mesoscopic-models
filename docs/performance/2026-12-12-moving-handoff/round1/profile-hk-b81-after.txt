@@ -1,0 +1,44 @@
+File: moving-after.test.exe
+Build ID: C:\Users\zhaoj\AppData\Local\Temp\go-build1079523744\b001\movingmoment.test.exe2026-12-12 18:38:38.1784226 +0900 JST
+Type: cpu
+Time: 2026-12-12 18:38:43 JST
+Duration: 3.86s, Total samples = 3.78s (97.99%)
+Showing nodes accounting for 3.76s, 99.47% of 3.78s total
+Dropped 10 nodes (cum <= 0.02s)
+Showing top 35 nodes out of 52
+      flat  flat%   sum%        cum   cum%
+     1.32s 34.92% 34.92%      1.42s 37.57%  smp-meso/internal/movingmoment.stableMergeIncoming
+     0.78s 20.63% 55.56%      0.97s 25.66%  smp-meso/internal/movingmoment.(*compensatedMomentSum).Add (inline)
+     0.52s 13.76% 69.31%      3.01s 79.63%  smp-meso/internal/movingmoment.compressBin
+     0.14s  3.70% 73.02%      0.58s 15.34%  smp-meso/internal/movingmoment.(*Solver).collectSourcePackets
+     0.13s  3.44% 76.46%      0.13s  3.44%  runtime.memmove
+     0.10s  2.65% 79.10%      0.10s  2.65%  math.Float64bits (inline)
+     0.10s  2.65% 81.75%      0.10s  2.65%  math.Float64frombits (inline)
+     0.10s  2.65% 84.39%      0.14s  3.70%  math.IsInf (inline)
+     0.10s  2.65% 87.04%      0.21s  5.56%  smp-meso/internal/movingmoment.positiveProductParts
+     0.09s  2.38% 89.42%      0.09s  2.38%  runtime.cgocall
+     0.07s  1.85% 91.27%      0.07s  1.85%  smp-meso/internal/movingmoment.targetPhysicalBin (inline)
+     0.06s  1.59% 92.86%      0.06s  1.59%  smp-meso/internal/movingmoment.(*Solver).normalPackets
+     0.05s  1.32% 94.18%      0.05s  1.32%  math.archMin
+     0.04s  1.06% 95.24%      0.24s  6.35%  math.Abs (inline)
+     0.04s  1.06% 96.30%      0.08s  2.12%  math.frexp
+     0.03s  0.79% 97.09%      0.11s  2.91%  math.Frexp (inline)
+     0.03s  0.79% 97.88%      0.03s  0.79%  math.archMax
+     0.02s  0.53% 98.41%      0.05s  1.32%  math.Max (inline)
+     0.01s  0.26% 98.68%      0.06s  1.59%  math.Min (inline)
+     0.01s  0.26% 98.94%      3.02s 79.89%  smp-meso/internal/movingmoment.(*Solver).compressAndTransport
+     0.01s  0.26% 99.21%      0.66s 17.46%  smp-meso/internal/movingmoment.(*Solver).preparePhysicalPackets
+     0.01s  0.26% 99.47%      0.08s  2.12%  smp-meso/internal/movingmoment.(*Solver).targetBin (inline)
+         0     0% 99.47%      0.09s  2.38%  internal/syscall/windows/registry.Key.GetMUIStringValue
+         0     0% 99.47%      0.09s  2.38%  internal/syscall/windows/registry.regLoadMUIString
+         0     0% 99.47%      0.03s  0.79%  runtime.growslice
+         0     0% 99.47%      0.09s  2.38%  runtime/pprof.(*profileBuilder).readMapping
+         0     0% 99.47%      0.09s  2.38%  runtime/pprof.newProfileBuilder
+         0     0% 99.47%      0.09s  2.38%  runtime/pprof.peBuildID
+         0     0% 99.47%      0.09s  2.38%  runtime/pprof.profileWriter
+         0     0% 99.47%      3.68s 97.35%  smp-meso/internal/movingmoment.(*Solver).Step
+         0     0% 99.47%      3.01s 79.63%  smp-meso/internal/movingmoment.(*Solver).collectBinCompressions
+         0     0% 99.47%      3.01s 79.63%  smp-meso/internal/movingmoment.(*Solver).collectBinCompressions.func1 (inline)
+         0     0% 99.47%      1.42s 37.57%  smp-meso/internal/movingmoment.(*compressionWorkspace).sortIncomingRecords
+         0     0% 99.47%      3.68s 97.35%  smp-meso/internal/movingmoment.BenchmarkMovingStep.func1
+         0     0% 99.47%      0.09s  2.38%  sync.(*Once).Do (inline)

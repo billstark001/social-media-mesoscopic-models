@@ -1,0 +1,22 @@
+goos: windows
+goarch: amd64
+pkg: smp-meso/numerics
+cpu: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz
+BenchmarkPositiveTransportSparse/active2/frozentrue         	     678	    235262 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportSparse/active2/frozentrue         	     751	    252947 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportSparse/active2/frozenfalse        	    1376	    160574 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportSparse/active2/frozenfalse        	    1224	    139433 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportSparse/active16/frozentrue        	     723	    289690 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportSparse/active16/frozentrue        	     661	    266910 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportSparse/active16/frozenfalse       	    1155	    157590 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportSparse/active16/frozenfalse       	    1146	    153851 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportSparse/active120/frozentrue       	     343	    517873 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportSparse/active120/frozentrue       	     351	    526983 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportSparse/active120/frozenfalse      	     344	    485520 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportSparse/active120/frozenfalse      	     321	    498321 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportSparse/active482/frozentrue       	     100	   1533798 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportSparse/active482/frozentrue       	     100	   1515155 ns/op	     176 B/op	       2 allocs/op
+BenchmarkPositiveTransportSparse/active482/frozenfalse      	     100	   1662122 ns/op	     704 B/op	       3 allocs/op
+BenchmarkPositiveTransportSparse/active482/frozenfalse      	     120	   1507765 ns/op	     704 B/op	       3 allocs/op
+PASS
+ok  	smp-meso/numerics	4.078s

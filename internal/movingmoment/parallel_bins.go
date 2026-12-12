@@ -32,11 +32,30 @@ func (s *Solver) collectBinCompressions(workers int) ([]BinCompression, []error)
 	} else {
 		s.compressionRecords = s.compressionRecords[:total]
 	}
+	// Bin-exclusive index/key slices avoid retaining a former full-step peak
+	// separately for every worker. Sorting uses 16 bytes per incoming record.
+	if cap(s.compressionSortKeys) < total {
+		for i := range s.compressionWorkspaces {
+			s.compressionWorkspaces[i].sortKeys = nil
+			s.compressionWorkspaces[i].sortOrder = nil
+			s.compressionWorkspaces[i].sortScratch = nil
+		}
+		s.compressionSortKeys = make([]uint64, total)
+		s.compressionSortOrder = make([]uint32, total)
+		s.compressionSortScratch = make([]uint32, total)
+	} else {
+		s.compressionSortKeys = s.compressionSortKeys[:total]
+		s.compressionSortOrder = s.compressionSortOrder[:total]
+		s.compressionSortScratch = s.compressionSortScratch[:total]
+	}
 	results := make([]BinCompression, bins)
 	errors := make([]error, bins)
 	compute := func(bin int, workspace *compressionWorkspace) {
 		first, last := s.compressionOffsets[bin], s.compressionOffsets[bin+1]
 		workspace.records = s.compressionRecords[first:last:last]
+		workspace.sortKeys = s.compressionSortKeys[first:last:last]
+		workspace.sortOrder = s.compressionSortOrder[first:last:last]
+		workspace.sortScratch = s.compressionSortScratch[first:last:last]
 		left := s.Config.DomainMin + float64(bin)*s.H
 		right := s.Config.DomainMin + float64(bin+1)*s.H
 		if s.Config.CompressionBounds == "source_mean" {

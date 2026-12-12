@@ -1,0 +1,18 @@
+goos: windows
+goarch: amd64
+pkg: smp-meso/internal/movingmoment
+cpu: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz
+BenchmarkRound2KernelCollect/clipped/reference         	    2385	    250914 ns/op
+BenchmarkRound2KernelCollect/clipped/reference         	    3889	    194344 ns/op
+BenchmarkRound2KernelCollect/clipped/reference         	    3140	    188596 ns/op
+BenchmarkRound2KernelCollect/clipped/paired            	    3940	    152897 ns/op
+BenchmarkRound2KernelCollect/clipped/paired            	    3909	    152000 ns/op
+BenchmarkRound2KernelCollect/clipped/paired            	    3804	    150061 ns/op
+BenchmarkRound2KernelCollect/interior/reference        	    3885	    139109 ns/op
+BenchmarkRound2KernelCollect/interior/reference        	    3742	    149472 ns/op
+BenchmarkRound2KernelCollect/interior/reference        	    3962	    185579 ns/op
+BenchmarkRound2KernelCollect/interior/paired           	    2490	    216010 ns/op
+BenchmarkRound2KernelCollect/interior/paired           	    2652	    219297 ns/op
+BenchmarkRound2KernelCollect/interior/paired           	    2438	    206507 ns/op
+PASS
+ok  	smp-meso/internal/movingmoment	15.694s

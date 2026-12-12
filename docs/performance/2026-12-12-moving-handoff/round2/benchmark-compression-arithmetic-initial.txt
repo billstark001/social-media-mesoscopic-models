@@ -1,0 +1,24 @@
+goos: windows
+goarch: amd64
+pkg: smp-meso/internal/movingmoment
+cpu: 11th Gen Intel(R) Core(TM) i7-11800H @ 2.30GHz
+BenchmarkRound2CompressionArithmetic/positions=1/round1=true         	    4113	    279849 ns/op	    7208 B/op	      14 allocs/op
+BenchmarkRound2CompressionArithmetic/positions=1/round1=true         	    4125	    285615 ns/op	    7208 B/op	      14 allocs/op
+BenchmarkRound2CompressionArithmetic/positions=1/round1=true         	    4263	    276169 ns/op	    7205 B/op	      14 allocs/op
+BenchmarkRound2CompressionArithmetic/positions=1/round1=false        	    5332	    223201 ns/op	    7186 B/op	      14 allocs/op
+BenchmarkRound2CompressionArithmetic/positions=1/round1=false        	    5102	    222736 ns/op	    7190 B/op	      14 allocs/op
+BenchmarkRound2CompressionArithmetic/positions=1/round1=false        	    5347	    225192 ns/op	    7186 B/op	      14 allocs/op
+BenchmarkRound2CompressionArithmetic/positions=2/round1=true         	    2931	    397224 ns/op	   10319 B/op	      15 allocs/op
+BenchmarkRound2CompressionArithmetic/positions=2/round1=true         	    3050	    395444 ns/op	   10314 B/op	      15 allocs/op
+BenchmarkRound2CompressionArithmetic/positions=2/round1=true         	    3033	    401019 ns/op	   10315 B/op	      15 allocs/op
+BenchmarkRound2CompressionArithmetic/positions=2/round1=false        	    3417	    344651 ns/op	   10300 B/op	      15 allocs/op
+BenchmarkRound2CompressionArithmetic/positions=2/round1=false        	    3108	    346898 ns/op	   10312 B/op	      15 allocs/op
+BenchmarkRound2CompressionArithmetic/positions=2/round1=false        	    3394	    344823 ns/op	   10301 B/op	      15 allocs/op
+BenchmarkRound2CompressionArithmetic/positions=8192/round1=true      	    1388	    840375 ns/op	   10612 B/op	      15 allocs/op
+BenchmarkRound2CompressionArithmetic/positions=8192/round1=true      	    1417	    843936 ns/op	   10603 B/op	      15 allocs/op
+BenchmarkRound2CompressionArithmetic/positions=8192/round1=true      	    1428	    838363 ns/op	   10600 B/op	      15 allocs/op
+BenchmarkRound2CompressionArithmetic/positions=8192/round1=false     	    1459	    823520 ns/op	   10591 B/op	      15 allocs/op
+BenchmarkRound2CompressionArithmetic/positions=8192/round1=false     	    1429	    821847 ns/op	   10600 B/op	      15 allocs/op
+BenchmarkRound2CompressionArithmetic/positions=8192/round1=false     	    1395	    828798 ns/op	   10610 B/op	      15 allocs/op
+PASS
+ok  	smp-meso/internal/movingmoment	29.771s

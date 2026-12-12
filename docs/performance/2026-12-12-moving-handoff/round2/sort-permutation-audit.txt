@@ -1,0 +1,8 @@
+=== RUN   TestRound2SortPermutationAudit
+    round2_sort_permutation_audit_test.go:180: B81-random-uniform: hit 0.000 packet fraction, 0.000 bin fraction (0/4860), tie failures 0
+    round2_sort_permutation_audit_test.go:180: B241-random-uniform: hit 0.000 packet fraction, 0.000 bin fraction (0/7230), tie failures 0
+    round2_sort_permutation_audit_test.go:180: B81-opinion4-uniform: hit 0.000 packet fraction, 0.000 bin fraction (0/4860), tie failures 0
+    round2_sort_permutation_audit_test.go:180: B241-opinion4-uniform: hit 0.000 packet fraction, 0.000 bin fraction (0/7230), tie failures 0
+    round2_sort_permutation_audit_test.go:180: B241-random-saved-positive-tail: hit 0.202 packet fraction, 0.813 bin fraction (3318/4080), tie failures 213
+--- PASS: TestRound2SortPermutationAudit (53.77s)
+PASS
