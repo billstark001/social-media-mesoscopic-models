@@ -60,7 +60,7 @@ type Plan struct {
 	axis             []float64
 	concordance      []float64
 	distanceBins     []int
-	distanceIndex    map[float64]int
+	distanceIndex    map[uint64]int
 	distances        []float64
 	distanceAxis     []float64
 	randomPDF        []float64
@@ -463,17 +463,27 @@ func (plan *Plan) UpdateGeometry(axis []float64) {
 		}
 		plan.distances = unique
 		if plan.distanceIndex == nil {
-			plan.distanceIndex = make(map[float64]int, len(unique))
+			plan.distanceIndex = make(map[uint64]int, len(unique))
 		} else {
 			clear(plan.distanceIndex)
 		}
 		for i, d := range unique {
-			plan.distanceIndex[d] = i
+			key := math.Float64bits(d)
+			// A NaN never matches a float-map key, including another NaN.
+			// Keep its distance entry but retain the old missing-index result.
+			if key <= 0x7ff0000000000000 {
+				plan.distanceIndex[key] = i
+			}
 		}
 		plan.distanceBins = resizeWorkspace(plan.distanceBins, n*n)
 		for i, x := range axis {
 			for j, y := range axis {
-				plan.distanceBins[i*n+j] = plan.distanceIndex[math.Abs(x-y)]
+				key := math.Float64bits(math.Abs(x - y))
+				bin := 0
+				if key <= 0x7ff0000000000000 {
+					bin = plan.distanceIndex[key]
+				}
+				plan.distanceBins[i*n+j] = bin
 			}
 		}
 	}
