@@ -49,6 +49,10 @@ class BatchExecutionError(RuntimeError):
         )
 
 
+class _BatchCancelled(Exception):
+    """A worker skipped after another worker's recorded failure."""
+
+
 def binary_path(binary_path: os.PathLike[str] | str) -> str:
     path = Path(binary_path).expanduser().resolve()
     if not path.is_file():
@@ -138,37 +142,40 @@ def _streaming_batch(
         bufsize=1,
         env=process_environment(environment),
     )
-    assert process.stdin is not None
-    assert process.stdout is not None
-    assert process.stderr is not None
-    stdout, stderr = process.stdout, process.stderr
     stdout_lines: list[str] = []
     stderr_lines: list[str] = []
     callback_errors: list[BaseException] = []
+    stdout_thread: threading.Thread | None = None
+    stderr_thread: threading.Thread | None = None
 
-    def read_stdout() -> None:
-        stdout_lines.extend(stdout)
-
-    def read_stderr() -> None:
-        for line in stderr:
-            stderr_lines.append(line)
-            if callback_errors:
-                continue
-            try:
-                item = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            try:
-                progress(item)
-            except BaseException as error:
-                callback_errors.append(error)
-                _terminate_process(process)
-
-    stdout_thread = threading.Thread(target=read_stdout, name="smp-stdout")
-    stderr_thread = threading.Thread(target=read_stderr, name="smp-progress")
-    stdout_thread.start()
-    stderr_thread.start()
     try:
+        assert process.stdin is not None
+        assert process.stdout is not None
+        assert process.stderr is not None
+        stdout, stderr = process.stdout, process.stderr
+
+        def read_stdout() -> None:
+            stdout_lines.extend(stdout)
+
+        def read_stderr() -> None:
+            for line in stderr:
+                stderr_lines.append(line)
+                if callback_errors:
+                    continue
+                try:
+                    item = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                try:
+                    progress(item)
+                except BaseException as error:
+                    callback_errors.append(error)
+                    _terminate_process(process)
+
+        stdout_thread = threading.Thread(target=read_stdout, name="smp-stdout")
+        stderr_thread = threading.Thread(target=read_stderr, name="smp-progress")
+        stdout_thread.start()
+        stderr_thread.start()
         process.stdin.write(payload(requests))
         process.stdin.close()
         while True:
@@ -186,15 +193,18 @@ def _streaming_batch(
             raise callback_errors[0]
         raise
     finally:
-        if not process.stdin.closed:
+        if process.stdin is not None and not process.stdin.closed:
             try:
                 process.stdin.close()
             except BrokenPipeError:
                 pass
-        stdout_thread.join()
-        stderr_thread.join()
-        process.stdout.close()
-        process.stderr.close()
+        for reader in (stdout_thread, stderr_thread):
+            if reader is not None and reader.ident is not None:
+                reader.join()
+        if process.stdout is not None:
+            process.stdout.close()
+        if process.stderr is not None:
+            process.stderr.close()
     if callback_errors:
         raise callback_errors[0]
     return parse_responses(
@@ -262,6 +272,19 @@ def run_parallel_processes(
     stop = threading.Event()
     process_lock = threading.Lock()
     active: set[subprocess.Popen] = set()
+    failure_lock = threading.Lock()
+    worker_failures: list[BaseException] = []
+
+    def record_worker_failure(error: BaseException) -> None:
+        # Save the origin before stop can let a different worker finish first.
+        # Never hold this lock while terminating or waiting for native children.
+        with failure_lock:
+            if not worker_failures:
+                worker_failures.append(error)
+
+    def first_worker_failure() -> BaseException | None:
+        with failure_lock:
+            return worker_failures[0] if worker_failures else None
 
     def cancel_active() -> None:
         stop.set()
@@ -271,66 +294,76 @@ def run_parallel_processes(
             _terminate_process(child)
 
     def worker(process_index: int) -> list[tuple[int, dict[str, Any]]]:
-        command = [binary, "batch"]
-        if progress is not None:
-            command.extend(["--progress", "jsonl"])
-            if progress_step_interval:
-                command.extend(
-                    ["--progress-step-interval", str(progress_step_interval)]
-                )
-        with process_lock:
-            if stop.is_set():
-                raise KeyboardInterrupt("Go batch cancelled")
-            process = subprocess.Popen(
-                command,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                bufsize=1,
-                env=process_environment(environment),
-            )
-            active.add(process)
-        assert process.stdin is not None
-        assert process.stdout is not None
-        assert process.stderr is not None
-        stderr = process.stderr
+        process: subprocess.Popen | None = None
+        stderr_thread: threading.Thread | None = None
         errors: list[BaseException] = []
-        stderr_lines: list[str] = []
-        local_to_global: dict[int, int] = {}
-        mapping_lock = threading.Lock()
-
-        def read_progress() -> None:
-            for line in stderr:
-                stderr_lines.append(line)
-                if progress is None or errors:
-                    continue
-                try:
-                    item = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                try:
-                    local_index = int(item.get("batch_index", 0))
-                    with mapping_lock:
-                        global_index = local_to_global.get(local_index, -1)
-                    item["request_index"] = global_index + 1
-                    item["request_total"] = len(request_list)
-                    item["process_index"] = process_index + 1
-                    item["process_total"] = processes
-                    with callback_lock:
-                        progress(item)
-                except BaseException as error:
-                    errors.append(error)
-                    _terminate_process(process)
-
-        stderr_thread = threading.Thread(
-            target=read_progress, name=f"smp-progress-{process_index + 1}"
-        )
-        stderr_thread.start()
         completed: list[tuple[int, dict[str, Any]]] = []
-        local_index = 0
-        first: tuple[int, Mapping[str, Any]] | None = (process_index, request_list[process_index])
         try:
+            command = [binary, "batch"]
+            if progress is not None:
+                command.extend(["--progress", "jsonl"])
+                if progress_step_interval:
+                    command.extend(
+                        ["--progress-step-interval", str(progress_step_interval)]
+                    )
+            with process_lock:
+                if stop.is_set():
+                    raise _BatchCancelled("Go batch cancelled")
+                try:
+                    process = subprocess.Popen(
+                        command,
+                        stdin=subprocess.PIPE,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
+                        text=True,
+                        bufsize=1,
+                        env=process_environment(environment),
+                    )
+                except BaseException as error:
+                    # Record launch failures before releasing the launch lock;
+                    # a later launch must not replace their original cause.
+                    record_worker_failure(error)
+                    stop.set()
+                    raise
+                active.add(process)
+            assert process.stdin is not None
+            assert process.stdout is not None
+            assert process.stderr is not None
+            stderr = process.stderr
+            stderr_lines: list[str] = []
+            local_to_global: dict[int, int] = {}
+            mapping_lock = threading.Lock()
+
+            def read_progress() -> None:
+                for line in stderr:
+                    stderr_lines.append(line)
+                    if progress is None or errors:
+                        continue
+                    try:
+                        item = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    try:
+                        local_index = int(item.get("batch_index", 0))
+                        with mapping_lock:
+                            global_index = local_to_global.get(local_index, -1)
+                        item["request_index"] = global_index + 1
+                        item["request_total"] = len(request_list)
+                        item["process_index"] = process_index + 1
+                        item["process_total"] = processes
+                        with callback_lock:
+                            progress(item)
+                    except BaseException as error:
+                        errors.append(error)
+                        record_worker_failure(error)
+                        _terminate_process(process)
+
+            stderr_thread = threading.Thread(
+                target=read_progress, name=f"smp-progress-{process_index + 1}"
+            )
+            stderr_thread.start()
+            local_index = 0
+            first: tuple[int, Mapping[str, Any]] | None = (process_index, request_list[process_index])
             while not stop.is_set():
                 if first is not None:
                     global_index, request = first
@@ -365,24 +398,36 @@ def run_parallel_processes(
                 raise RuntimeError(
                     f"Go batch exited with {returncode}: {''.join(stderr_lines).strip()}"
                 )
-        except BaseException:
+        except BaseException as error:
+            if process is None and isinstance(error, _BatchCancelled):
+                # This worker never launched; the origin is already recorded.
+                raise
+            record_worker_failure(errors[0] if errors else error)
             stop.set()
-            _terminate_process(process)
+            if process is not None:
+                _terminate_process(process)
             if errors:
                 raise errors[0]
             raise
         finally:
-            if not process.stdin.closed:
-                try:
-                    process.stdin.close()
-                except BrokenPipeError:
-                    pass
-            stderr_thread.join()
-            process.stdout.close()
-            process.stderr.close()
-            with process_lock:
-                active.discard(process)
+            if process is not None:
+                if process.stdin is not None and not process.stdin.closed:
+                    try:
+                        process.stdin.close()
+                    except BrokenPipeError:
+                        pass
+                # Thread.start can fail before its underlying thread exists.
+                # ident is also retained after a successfully started reader exits.
+                if stderr_thread is not None and stderr_thread.ident is not None:
+                    stderr_thread.join()
+                if process.stdout is not None:
+                    process.stdout.close()
+                if process.stderr is not None:
+                    process.stderr.close()
+                with process_lock:
+                    active.discard(process)
         if errors:
+            stop.set()
             raise errors[0]
         return completed
 
@@ -394,6 +439,13 @@ def run_parallel_processes(
         while remaining:
             completed, remaining = wait(remaining, timeout=0.1, return_when=FIRST_COMPLETED)
             for future in completed:
+                # Inspect the stored worker exception as a value. An actual
+                # KeyboardInterrupt in this coordinator still reaches the outer
+                # cleanup and bare raise, rather than becoming a worker error.
+                error = future.exception()
+                if error is not None:
+                    origin = first_worker_failure()
+                    raise origin if origin is not None else error
                 for index, response in future.result():
                     ordered[index] = response
     except BaseException:
