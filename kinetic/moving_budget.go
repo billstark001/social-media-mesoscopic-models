@@ -38,6 +38,29 @@ func (r RunRequest) validateMovingWorkingSet(snapshotCount, initialCount int, tr
 	if err = add("moving vector workspace", 20, s); err != nil {
 		return err
 	}
+	// Account for the fixed-point cache, owned positive transport workspace,
+	// and guarded sparse Gram workspace in addition to packet-sort storage.
+	if err = add("moving stationary matrix cache", 4, square); err != nil {
+		return err
+	}
+	if err = add("moving stationary vectors and ledger", 24, s); err != nil {
+		return err
+	}
+	if err = add("moving stationary normal rule", 2, r.Resolution.OpinionQuadraturePoints); err != nil {
+		return err
+	}
+	if err = add("moving stationary scalar cache", 256); err != nil {
+		return err
+	}
+	if err = add("moving transport reachability", 2, s); err != nil {
+		return err
+	}
+	if err = add("moving sparse structure row indices", s); err != nil {
+		return err
+	}
+	if err = add("moving sparse structure index stack", 64); err != nil {
+		return err
+	}
 	if movingIdentity(r).RepresentationVersion == "moving_moment_source_v1" {
 		workers := 1
 		if value := os.Getenv("MOMENT_COMPRESSION_WORKERS"); value != "" {
@@ -99,6 +122,42 @@ func (r RunRequest) validateMovingWorkingSet(snapshotCount, initialCount int, tr
 		}
 	}
 	if err = add("moving packet and compression workspace", 18, s, packetsPerSource); err != nil {
+		return err
+	}
+	// Indirect stable sorting retains two shared uint32 index arenas and one
+	// uint64 key cache: two float64 units per worst-case packet. Actual worker
+	// slots use no more than this conservative full-P bound.
+	// DD emits a stay packet plus at most s partner packets per source.
+	sortPacketsPerSource := packetsPerSource
+	if normalize(r.Dynamics.Type) != "hk" {
+		sortPacketsPerSource, err = numerics.CheckedSum("moving indirect DD packets", s, 1)
+		if err != nil {
+			return err
+		}
+	}
+	if err = add("moving indirect indices and key cache", 2, s, sortPacketsPerSource); err != nil {
+		return err
+	}
+	// Tuned radix retains at most 2048 machine integers per worker. Count each
+	// integer as eight bytes, conservatively including 32-bit targets. This also
+	// covers the single standalone histogram during atomic initialization.
+	compressionWorkers := 1
+	if value := os.Getenv("MOMENT_COMPRESSION_WORKERS"); value != "" {
+		compressionWorkers, err = strconv.Atoi(value)
+		if err != nil || compressionWorkers < 1 {
+			return fmt.Errorf("MOMENT_COMPRESSION_WORKERS must be a positive integer")
+		}
+	}
+	if err = add("moving tuned radix histograms", 2048, min(compressionWorkers, b)); err != nil {
+		return err
+	}
+	// Worker-slot planning retains two bin arrays, two worker
+	// arrays and worker offsets: 2*B+3*W+1 <= 5*B+1 machine integers. The
+	// existing packet-sized arenas above remain a conservative upper bound.
+	if err = add("moving compression slot assignment metadata", 5, b); err != nil {
+		return err
+	}
+	if err = add("moving compression slot offset sentinel", 1); err != nil {
 		return err
 	}
 	per := 1 + 2*s + 2 + 24*b + 4*s + 128 + 1 // time, X/m, energies, ledger+step
@@ -200,6 +259,9 @@ func (r RunRequest) validateMovingWorkingSet(snapshotCount, initialCount int, tr
 			return err
 		}
 		if initialCount > s {
+			if err = add("moving initial indirect indices and key cache", 2, initialCount); err != nil {
+				return err
+			}
 			if err = add("moving initial rectangular transport", initialCount, s); err != nil {
 				return err
 			}

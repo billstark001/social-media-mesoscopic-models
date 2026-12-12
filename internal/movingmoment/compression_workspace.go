@@ -1,22 +1,43 @@
 package movingmoment
 
 // compressionWorkspace belongs to one compression worker. During solver
-// stepping its records are a bin's exclusive slice of the full-step arena;
-// standalone compression calls allocate their own records. Accumulators are
+// stepping its records are that worker's exclusive slot in one shared arena;
+// bins assigned to the worker reuse the slot sequentially. No returned result
+// aliases this slot, the index scratch, or the per-source accumulators.
+// Standalone compression calls allocate their own records. Accumulators are
 // worker-owned. Returned entries and residuals always remain independently
 // owned by each BinCompression.
 type compressionWorkspace struct {
 	records       []scaledIncomingAtom
+	sortIndices   []uint32
+	sortScratch   []uint32
+	sortKeys      []uint64
+	sortCounts    []int
+	sortSettings  radixSortSettings
 	sums          [5][]compensatedMomentSum
 	probabilities [2][]float64
 }
 
 func (w *compressionWorkspace) incomingRecords(count int) []scaledIncomingAtom {
+	// Retain the original clearing accessor for frozen legacy/oracle callers.
+	// Production compressors below use the separate overwrite contract.
 	if cap(w.records) < count {
 		w.records = make([]scaledIncomingAtom, count)
 	} else {
 		w.records = w.records[:count]
 		clear(w.records)
+	}
+	return w.records
+}
+
+func (w *compressionWorkspace) incomingRecordsOverwrite(count int) []scaledIncomingAtom {
+	// Both production packet readers initialize every field, including zero
+	// scaledMass. Keep this paired with moments.go and linear_hull.go; do not
+	// redirect frozen oracle readers here or their baseline becomes polluted.
+	if cap(w.records) < count {
+		w.records = make([]scaledIncomingAtom, count)
+	} else {
+		w.records = w.records[:count]
 	}
 	return w.records
 }

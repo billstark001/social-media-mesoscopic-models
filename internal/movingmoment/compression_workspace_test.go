@@ -78,8 +78,9 @@ func TestCompressionWorkerScratchIsBoundedByWorkerCount(t *testing.T) {
 	for _, incoming := range s.packets {
 		packets += len(incoming)
 	}
-	if len(s.compressionRecords) != packets || cap(s.compressionRecords) != packets {
-		t.Fatalf("record arena holds %d/%d entries for %d incoming packets", len(s.compressionRecords), cap(s.compressionRecords), packets)
+	slots := len(s.compressionRecords)
+	if slots > packets || cap(s.compressionRecords) != slots {
+		t.Fatalf("worker record arena holds %d/%d entries for %d incoming packets", slots, cap(s.compressionRecords), packets)
 	}
 	for i, err := range errors {
 		if err != nil {
@@ -91,7 +92,7 @@ func TestCompressionWorkerScratchIsBoundedByWorkerCount(t *testing.T) {
 		saved[i] = append([]CompressionEntry(nil), results[i].Entries...)
 	}
 	s.collectBinCompressions(2)
-	if cap(s.compressionRecords) != packets {
+	if cap(s.compressionRecords) != slots {
 		t.Fatal("repeated compression grew the arena for unchanged incoming packets")
 	}
 	for i := range results {

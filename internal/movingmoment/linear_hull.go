@@ -33,7 +33,7 @@ func compressBinLinearHull(left, right float64, sourceMass []float64, incoming [
 	h, center := right-left, left+(right-left)/2
 	eps := math.Nextafter(1, 2) - 1
 	tolX := 64 * eps * math.Max(h, math.Max(math.Abs(left), math.Abs(right)))
-	records := workspace.incomingRecords(len(incoming))
+	records := workspace.incomingRecordsOverwrite(len(incoming))
 	var absoluteMass compensatedMomentSum
 	maxExponent := 0
 	hasPositiveMass := false
@@ -54,6 +54,7 @@ func compressBinLinearHull(left, right float64, sourceMass []float64, incoming [
 		r := &records[i]
 		r.IncomingAtom = record
 		r.mantissa, r.exponent = positiveProductParts(mass, record.Prob)
+		r.scaledMass = 0
 		absolute := mass * record.Prob
 		absoluteMass.Add(absolute)
 		if r.mantissa == 0 {

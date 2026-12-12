@@ -3,7 +3,6 @@ package movingmoment
 import (
 	"fmt"
 	"math"
-	"slices"
 )
 
 type IncomingAtom struct {
@@ -39,6 +38,19 @@ type compensatedMomentSum struct{ sum, correction float64 }
 func (s *compensatedMomentSum) Add(x float64) {
 	t := s.sum + x
 	if math.Abs(s.sum) >= math.Abs(x) {
+		s.correction += (s.sum - t) + x
+	} else {
+		s.correction += (x - t) + s.sum
+	}
+	s.sum = t
+}
+
+// AddNonnegative uses the same Neumaier correction as Add. When all leaves
+// are nonnegative, the running sum is nonnegative too, so the absolute-value
+// comparisons can use their original operands without changing the branch.
+func (s *compensatedMomentSum) AddNonnegative(x float64) {
+	t := s.sum + x
+	if s.sum >= x {
 		s.correction += (s.sum - t) + x
 	} else {
 		s.correction += (x - t) + s.sum
@@ -96,9 +108,22 @@ func positiveProductParts(a, b float64) (mantissa float64, exponent int) {
 	if a == 0 || b == 0 {
 		return 0, 0
 	}
-	ma, ea := math.Frexp(a)
-	mb, eb := math.Frexp(b)
-	mantissa, exponent = ma*mb, ea+eb
+	aBits, bBits := math.Float64bits(a), math.Float64bits(b)
+	aExponent, bExponent := int((aBits>>52)&0x7ff), int((bBits>>52)&0x7ff)
+	if aExponent > 0 && aExponent < 0x7ff && bExponent > 0 && bExponent < 0x7ff {
+		// For normal binary64 inputs, Frexp only changes the exponent bits.
+		// Keep the same two fractions and product while avoiding its repeated
+		// zero, non-finite and subnormal normalization checks per packet.
+		const exponentMask = uint64(0x7ff) << 52
+		const halfExponent = uint64(0x3fe) << 52
+		ma := math.Float64frombits(aBits&^exponentMask | halfExponent)
+		mb := math.Float64frombits(bBits&^exponentMask | halfExponent)
+		mantissa, exponent = ma*mb, (aExponent-1022)+(bExponent-1022)
+	} else {
+		ma, ea := math.Frexp(a)
+		mb, eb := math.Frexp(b)
+		mantissa, exponent = ma*mb, ea+eb
+	}
 	if mantissa < .5 {
 		mantissa *= 2
 		exponent--
@@ -143,7 +168,7 @@ func compressBin(left, right float64, sourceMass []float64, incoming []IncomingA
 	h, center := right-left, left+(right-left)/2
 	eps := math.Nextafter(1, 2) - 1
 	tolX := 64 * eps * math.Max(h, math.Max(math.Abs(left), math.Abs(right)))
-	records := workspace.incomingRecords(len(incoming))
+	records := workspace.incomingRecordsOverwrite(len(incoming))
 	var absoluteMass compensatedMomentSum
 	hasPositiveMass, maxExponent := false, 0
 	var support [2]float64
@@ -163,8 +188,9 @@ func compressBin(left, right float64, sourceMass []float64, incoming []IncomingA
 		r := &records[i]
 		r.IncomingAtom = record
 		r.mantissa, r.exponent = positiveProductParts(mass, record.Prob)
+		r.scaledMass = 0
 		absolute := mass * record.Prob
-		absoluteMass.Add(absolute)
+		absoluteMass.AddNonnegative(absolute)
 		if r.mantissa == 0 {
 			continue
 		}
@@ -202,7 +228,7 @@ func compressBin(left, right float64, sourceMass []float64, incoming []IncomingA
 		if r.scaledMass == 0 {
 			out.ScaledWeightUnderflows++
 		}
-		scaledMass.Add(r.scaledMass)
+		scaledMass.AddNonnegative(r.scaledMass)
 		centeredFirst.Add(r.scaledMass * (r.X - center))
 	}
 	totalScaled := scaledMass.Value()
@@ -212,8 +238,8 @@ func compressBin(left, right float64, sourceMass []float64, incoming []IncomingA
 	}
 	var centeredVariance, rawCenteredSecond compensatedMomentSum
 	for _, r := range records {
-		centeredVariance.Add(r.scaledMass * (r.X - out.Mean) * (r.X - out.Mean))
-		rawCenteredSecond.Add(r.scaledMass * (r.X - center) * (r.X - center))
+		centeredVariance.AddNonnegative(r.scaledMass * (r.X - out.Mean) * (r.X - out.Mean))
+		rawCenteredSecond.AddNonnegative(r.scaledMass * (r.X - center) * (r.X - center))
 	}
 	out.Variance = centeredVariance.Value() / totalScaled
 	var positions, weights [2]float64
@@ -227,9 +253,9 @@ func compressBin(left, right float64, sourceMass []float64, incoming []IncomingA
 		var sideMass [2]compensatedMomentSum
 		for _, r := range records {
 			if r.X == support[0] {
-				sideMass[0].Add(r.scaledMass)
+				sideMass[0].AddNonnegative(r.scaledMass)
 			} else if r.X == support[1] {
-				sideMass[1].Add(r.scaledMass)
+				sideMass[1].AddNonnegative(r.scaledMass)
 			}
 		}
 		positions = support
@@ -262,50 +288,86 @@ func compressBin(left, right float64, sourceMass []float64, incoming []IncomingA
 	sums := workspace.sourceSums(len(sourceMass))
 	lower, upper := sums[0], sums[1]
 	inputProb, firstResidual, secondResidual := sums[2], sums[3], sums[4]
-	slices.SortStableFunc(records, func(a, b scaledIncomingAtom) int {
-		if a.X < b.X {
-			return -1
+	// distinct counts positive mathematical weights only. Zero source mass or
+	// zero probability records may still carry another position and contribute
+	// source-conditional diagnostics; keep their original sorted path.
+	alreadySupported := distinct == 1 || distinct == 2
+	if alreadySupported {
+		for _, record := range records {
+			if record.X != support[0] && (distinct != 2 || record.X != support[1]) {
+				alreadySupported = false
+				break
+			}
 		}
-		if a.X > b.X {
-			return 1
-		}
-		return 0
-	})
-	target := totalScaled * weights[0]
-	var consumed compensatedMomentSum
-	for start := 0; start < len(records); {
-		end := start + 1
-		for end < len(records) && records[end].X == records[start].X {
-			end++
-		}
-		var groupMass compensatedMomentSum
-		for _, record := range records[start:end] {
-			groupMass.Add(record.scaledMass)
-		}
-		fraction := 1.
-		if distinct <= 2 {
-			// For an already representable measure, do not mix old labels.
-			if distinct == 2 && records[start].X > support[0] {
+	}
+	if alreadySupported {
+		// One original-order pass for one support, or low then high stable
+		// filters for two supports. These are exactly the stable-sort groups.
+		// Interleaving independent accumulators preserves each one's add order.
+		var consumed compensatedMomentSum
+		for side := 0; side < distinct; side++ {
+			fraction := 1.
+			if side == 1 {
 				fraction = 0
 			}
-		} else if weights[1] == 0 {
-			fraction = 1
-		} else if groupMass.Value() > 0 {
-			fraction = math.Max(0, math.Min(1, (target-consumed.Value())/groupMass.Value()))
-		} else if consumed.Value() >= target {
-			fraction = 0
+			var groupMass compensatedMomentSum
+			for _, record := range records {
+				if record.X != support[side] {
+					continue
+				}
+				groupMass.AddNonnegative(record.scaledMass)
+				lo := record.Prob * fraction
+				hi := record.Prob - lo
+				lower[record.Source].AddNonnegative(lo)
+				upper[record.Source].AddNonnegative(hi)
+				inputProb[record.Source].AddNonnegative(record.Prob)
+				firstResidual[record.Source].Add(lo*(positions[0]-record.X) + hi*(positions[1]-record.X))
+				secondResidual[record.Source].Add(lo*(positions[0]-record.X)*(positions[0]+record.X) + hi*(positions[1]-record.X)*(positions[1]+record.X))
+			}
+			consumed.AddNonnegative(groupMass.Value())
 		}
-		for _, record := range records[start:end] {
-			lo := record.Prob * fraction
-			hi := record.Prob - lo
-			lower[record.Source].Add(lo)
-			upper[record.Source].Add(hi)
-			inputProb[record.Source].Add(record.Prob)
-			firstResidual[record.Source].Add(lo*(positions[0]-record.X) + hi*(positions[1]-record.X))
-			secondResidual[record.Source].Add(lo*(positions[0]-record.X)*(positions[0]+record.X) + hi*(positions[1]-record.X)*(positions[1]+record.X))
+	} else {
+		workspace.stableSortRecords(records)
+		target := totalScaled * weights[0]
+		var consumed compensatedMomentSum
+		for start := 0; start < len(records); {
+			end := start + 1
+			for end < len(records) && records[end].X == records[start].X {
+				end++
+			}
+			groupMass := records[start].scaledMass
+			if end-start > 1 {
+				var groupSum compensatedMomentSum
+				for _, record := range records[start:end] {
+					groupSum.AddNonnegative(record.scaledMass)
+				}
+				groupMass = groupSum.Value()
+			}
+			fraction := 1.
+			if distinct <= 2 {
+				// For an already representable measure, do not mix old labels.
+				if distinct == 2 && records[start].X > support[0] {
+					fraction = 0
+				}
+			} else if weights[1] == 0 {
+				fraction = 1
+			} else if groupMass > 0 {
+				fraction = math.Max(0, math.Min(1, (target-consumed.Value())/groupMass))
+			} else if consumed.Value() >= target {
+				fraction = 0
+			}
+			for _, record := range records[start:end] {
+				lo := record.Prob * fraction
+				hi := record.Prob - lo
+				lower[record.Source].AddNonnegative(lo)
+				upper[record.Source].AddNonnegative(hi)
+				inputProb[record.Source].AddNonnegative(record.Prob)
+				firstResidual[record.Source].Add(lo*(positions[0]-record.X) + hi*(positions[1]-record.X))
+				secondResidual[record.Source].Add(lo*(positions[0]-record.X)*(positions[0]+record.X) + hi*(positions[1]-record.X)*(positions[1]+record.X))
+			}
+			consumed.AddNonnegative(groupMass)
+			start = end
 		}
-		consumed.Add(groupMass.Value())
-		start = end
 	}
 	var outputMass, outputScaled [2]compensatedMomentSum
 	for source := range sourceMass {
@@ -313,10 +375,10 @@ func compressBin(left, right float64, sourceMass []float64, incoming []IncomingA
 		for slot, probability := range [2]float64{lo, hi} {
 			if probability > 0 {
 				out.Entries = append(out.Entries, CompressionEntry{source, slot, probability})
-				outputMass[slot].Add(sourceMass[source] * probability)
+				outputMass[slot].AddNonnegative(sourceMass[source] * probability)
 				m, e := positiveProductParts(sourceMass[source], probability)
 				if m > 0 {
-					outputScaled[slot].Add(math.Ldexp(m, e-maxExponent))
+					outputScaled[slot].AddNonnegative(math.Ldexp(m, e-maxExponent))
 				}
 			}
 		}

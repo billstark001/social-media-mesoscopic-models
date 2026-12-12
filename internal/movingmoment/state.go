@@ -93,10 +93,12 @@ type Ledger struct {
 type rawAtom struct{ X, UnclippedX, Prob float64 }
 type Solver struct {
 	RewiringRoundoff RewiringRoundoffLedger
+	stationary       *stationaryStep
 
 	structureReady                                                         bool
 	structureHistogram, structureScores                                    []float64
 	compressionWorkers                                                     int
+	compressionSortSettings                                                radixSortSettings
 	transportWorkers                                                       int
 	Config                                                                 Config
 	X, Mass, Edge                                                          []float64
@@ -119,12 +121,17 @@ type Solver struct {
 	packets                                                                [][]IncomingAtom
 	rowPackets                                                             []rawAtom
 	neighbor, rec                                                          []float64
-	scratch, edgeNext, massNext                                            []float64
+	edgeNext, massNext                                                     []float64
+	transportWorkspace                                                     numerics.PositiveTransportWorkspace
 	transitionDense                                                        []float64
 	LastTransition                                                         *numerics.SparseTransition
 	compressionWorkspaces                                                  []compressionWorkspace
 	compressionRecords                                                     []scaledIncomingAtom
-	compressionOffsets                                                     []int
+	compressionSortIndices, compressionSortScratch                         []uint32
+	compressionSortKeys                                                    []uint64
+	compressionBinOrder, compressionBinWorkers                             []int
+	compressionWorkerLoads, compressionWorkerMaxima                        []int
+	compressionSlotOffsets                                                 []int
 	rewired                                                                []float64
 	neighborCounts, recommendationCounts                                   []float64
 }
@@ -190,8 +197,12 @@ func NewSolver(cfg Config) (*Solver, error) {
 			return nil, fmt.Errorf("MOMENT_COMPRESSION_WORKERS must be a positive integer")
 		}
 	}
+	sortSettings, err := readRadixSortSettings()
+	if err != nil {
+		return nil, err
+	}
 	n := 2 * cfg.Bins
-	s := &Solver{compressionWorkers: compressionWorkers, transportWorkers: workers, Config: cfg, H: (cfg.DomainMax - cfg.DomainMin) / float64(cfg.Bins), X: make([]float64, n), Mass: make([]float64, n), Edge: make([]float64, n*n), Quadrature: q, packets: make([][]IncomingAtom, cfg.Bins), neighbor: make([]float64, n), rec: make([]float64, n), scratch: make([]float64, n*n), edgeNext: make([]float64, n*n), massNext: make([]float64, n), transitionDense: make([]float64, n*n)}
+	s := &Solver{compressionSortSettings: sortSettings, compressionWorkers: compressionWorkers, transportWorkers: workers, Config: cfg, H: (cfg.DomainMax - cfg.DomainMin) / float64(cfg.Bins), X: make([]float64, n), Mass: make([]float64, n), Edge: make([]float64, n*n), Quadrature: q, packets: make([][]IncomingAtom, cfg.Bins), neighbor: make([]float64, n), rec: make([]float64, n), edgeNext: make([]float64, n*n), massNext: make([]float64, n), transitionDense: make([]float64, n*n)}
 	for i := range s.X {
 		s.X[i] = cfg.DomainMin + (float64(i/2)+.5)*s.H
 	}
@@ -252,29 +263,67 @@ func (s *Solver) Validate() error {
 	n := len(s.Mass)
 	total := 0.
 	badIncomingCol := n
+	// Preserve the original scalar error/panic order for externally truncated
+	// edge slices. Constructor-owned states take the sparse block path.
+	completeRows := n == 0 || len(s.Edge)/n >= n
 	for i, m := range s.Mass {
 		if m < 0 || math.IsNaN(m) || math.IsInf(m, 0) || math.IsNaN(s.X[i]) || math.IsInf(s.X[i], 0) || s.X[i] < s.Config.DomainMin || s.X[i] > s.Config.DomainMax {
 			return fmt.Errorf("invalid node %d", i)
 		}
 		total += m
 		row := 0.
-		for j := 0; j < n; j++ {
-			v := s.Edge[i*n+j]
-			// Both signs of zero leave the original nonnegative row sum bits.
-			if v == 0 {
-				continue
+		if !completeRows {
+			for j := 0; j < n; j++ {
+				v := s.Edge[i*n+j]
+				if v == 0 {
+					continue
+				}
+				if v < 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+					return fmt.Errorf("invalid edge %d,%d", i, j)
+				}
+				if m == 0 && v > 0 {
+					return fmt.Errorf("zero-mass node %d has outgoing edge mass", i)
+				}
+				row += v
+				if s.Mass[j] == 0 && j < badIncomingCol {
+					badIncomingCol = j
+				}
 			}
-			if v < 0 || math.IsNaN(v) || math.IsInf(v, 0) {
-				return fmt.Errorf("invalid edge %d,%d", i, j)
-			}
-			if m == 0 && v > 0 {
-				return fmt.Errorf("zero-mass node %d has outgoing edge mass", i)
-			}
-			row += v
-			// Defer incoming-edge errors until all original earlier checks pass;
-			// the smallest column retains the original column-major error order.
-			if s.Mass[j] == 0 && j < badIncomingCol {
-				badIncomingCol = j
+		} else {
+			edges := s.Edge[i*n : (i+1)*n]
+			if m == 0 {
+				// No nonzero value can be valid in an inactive source row.
+				// Locate its first nonzero without assuming the row is empty.
+				j := 0
+				for j+8 <= n && zeroValidationBlock(edges[j:j+8]) {
+					j += 8
+				}
+				for ; j < n; j++ {
+					v := edges[j]
+					if v == 0 {
+						continue
+					}
+					if math.Float64bits(v) >= 0x7ff0000000000000 {
+						return fmt.Errorf("invalid edge %d,%d", i, j)
+					}
+					return fmt.Errorf("zero-mass node %d has outgoing edge mass", i)
+				}
+			} else {
+				for j, v := range edges {
+					// Both signs of zero leave the original nonnegative row sum bits.
+					if v == 0 {
+						continue
+					}
+					if math.Float64bits(v) >= 0x7ff0000000000000 {
+						return fmt.Errorf("invalid edge %d,%d", i, j)
+					}
+					row += v
+					// Defer incoming-edge errors until all original earlier checks pass;
+					// the smallest column retains the original column-major error order.
+					if s.Mass[j] == 0 && j < badIncomingCol {
+						badIncomingCol = j
+					}
+				}
 			}
 		}
 		res := math.Abs(row - float64(s.Config.Degree)*m)
@@ -291,6 +340,15 @@ func (s *Solver) Validate() error {
 		return fmt.Errorf("zero-mass node %d has incoming edge mass", badIncomingCol)
 	}
 	return nil
+}
+
+// Both zero signs are valid and do not change a nonnegative row reduction.
+// Check whole sparse blocks before paying the per-edge validation costs.
+func zeroValidationBlock(v []float64) bool {
+	return (math.Float64bits(v[7])|math.Float64bits(v[0])|math.Float64bits(v[1])|
+		math.Float64bits(v[2])|math.Float64bits(v[3])|
+		math.Float64bits(v[4])|math.Float64bits(v[5])|
+		math.Float64bits(v[6]))<<1 == 0
 }
 
 func (s *Solver) mergeInitialDuplicates() {

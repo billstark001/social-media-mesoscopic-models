@@ -131,7 +131,7 @@ func (s *Solver) compressAndTransport(ledger Ledger, rewired []float64) error {
 		s.refreshProjectionDiagnostics(transition, newX, &ledger)
 	}
 	s.LastTransition = transition
-	numerics.TransportPositiveNodeEdges(s.massNext, s.edgeNext, s.scratch, s.Mass, rewired, transition, s.transportWorkers)
+	s.transportWorkspace.Transport(s.massNext, s.edgeNext, s.Mass, rewired, transition, s.transportWorkers)
 	s.X = newX
 	s.Mass, s.massNext = s.massNext, s.Mass
 	s.Edge, s.edgeNext = s.edgeNext, s.Edge
